@@ -8,9 +8,8 @@
 set -euo pipefail
 LAB=$(cd "$(dirname "$0")/.." && pwd)
 cd "$LAB"
-export CLIENT_VERSION=${CLIENT_VERSION:-10.6p2}
-CLIENT_SHA256=$(awk -v v="$CLIENT_VERSION" '$1==v {print $2}' openssh/versions.txt)
-export CLIENT_SHA256
+# shellcheck source=client-env.sh
+source scripts/client-env.sh
 OUT=runs/client-$CLIENT_VERSION/experiment-mux
 DC=(docker compose)
 "${DC[@]}" up -d --build >/dev/null 2>&1

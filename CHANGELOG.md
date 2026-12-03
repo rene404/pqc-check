@@ -18,6 +18,12 @@
 - Recognises the version string of Win32-OpenSSH (`OpenSSH_for_Windows_…`).
 - `--raw-dir`: parent directories created for the run and partially written
   files are removed again on failure.
+- Parser: the resolver error (`<program>: Could not resolve hostname …`) is
+  `connect_failed` whatever the ssh binary is called.
+- Lab: scenario 14 (`StrictHostKeyChecking accept-new` in the profile) and
+  15 (host name that does not resolve); Ubuntu 22.04 (OpenSSH 8.9p1) and
+  24.04 (9.6p1) package clients as fixtures (52 expected reports). Ubuntu
+  22.04 negotiates classical `curve25519-sha256` by default.
 - Lab: `make_expected.py` fails on missing run directories;
   `mux-experiment.sh` waits for sshd and checks the master connection.
 

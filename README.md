@@ -18,8 +18,10 @@ with ML-KEM support and an ML-DSA host key in every scenario):
 | OpenSSH 9.9p2, defaults | `sntrup761x25519-sha512` (hybrid PQ) | `ssh-ed25519` (classical) |
 | OpenSSH 10.6p2, `KexAlgorithms curve25519-sha256` | `curve25519-sha256` (classical), **no warning** | `ssh-ed25519` (classical) |
 | OpenSSH 10.6p2, only the ML-DSA host key in known_hosts | `mlkem768x25519-sha256` (hybrid PQ) | `ssh-mldsa44-ed25519` (hybrid PQ) |
+| Ubuntu 24.04 package (OpenSSH 9.6p1), defaults | `sntrup761x25519-sha512@openssh.com` (hybrid PQ) | `ssh-ed25519` (classical) |
+| Ubuntu 22.04 package (OpenSSH 8.9p1), defaults | `curve25519-sha256` (classical), **no warning** | `ssh-ed25519` (classical) |
 
-The same server, four different results – decided by the client, its
+The same server, six different results – decided by the client, its
 configuration and its known_hosts. Details: [lab/README.md](lab/README.md).
 
 ## How it differs
@@ -32,7 +34,8 @@ configuration and its known_hosts. Details: [lab/README.md](lab/README.md).
 ## Install
 
 Requires Python 3.10+ and an OpenSSH client. No other dependencies.
-Tested with OpenSSH 9.9p2 and 10.6p2 (lab fixtures) and 8.4p1 (options
+Tested with OpenSSH 9.9p2 and 10.6p2 (source builds) and the Ubuntu 22.04
+(8.9p1) and 24.04 (9.6p1) packages (lab fixtures), and 8.4p1 (options
 accepted); on clients older than 8.7 / 8.5, the measurement options
 `ForkAfterAuthentication` / `KnownHostsCommand` are left out, because those
 clients have neither option to begin with.
@@ -142,7 +145,8 @@ of a post-quantum and a classical scheme, as used by OpenSSH.
 - **User authentication is not evaluated** – which key types your client
   would offer, and with which signature algorithm, is out of scope.
 - **The OpenSSH debug log is not a stable interface.** The parser is tested
-  against raw logs of OpenSSH 9.9p2 and 10.6p2. On other versions it reports
+  against raw logs of OpenSSH 9.9p2, 10.6p2 and the Ubuntu 22.04 / 24.04
+  packages. On other versions it reports
   `unknown` or `missing_evidence` rather than guessing; please report such
   cases with the `--raw-dir` output.
 - **Builds differ.** A build without GSSAPI prints
@@ -152,14 +156,15 @@ of a post-quantum and a classical scheme, as used by OpenSSH.
 
 ## Lab and tests
 
-`lab/` contains a Docker lab with pinned, checksum-verified OpenSSH builds,
-13 scenarios, the raw logs per client version and the approved expected
+`lab/` contains a Docker lab with pinned, checksum-verified OpenSSH builds
+and pinned Ubuntu client images, 15 scenarios, the raw logs per client version and the approved expected
 reports that serve as test fixtures. See [lab/README.md](lab/README.md).
 
 ```bash
 python3 -m unittest discover -s tests -t .           # parser, CLI, known_hosts (no Docker)
 lab/scripts/run-all.sh                                # re-record raw logs (client 10.6p2)
 CLIENT_VERSION=9.9p2 lab/scripts/run-all.sh           # ... with client 9.9p2
+CLIENT_VERSION=ubuntu-22.04 lab/scripts/run-all.sh    # ... with Ubuntu's package
 lab/scripts/cli-e2e.py                                # CLI against the live lab
 ```
 

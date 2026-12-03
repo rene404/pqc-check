@@ -1,0 +1,6 @@
+OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024
+debug1: Reading configuration data /lab/profiles/pq-only/ssh_config
+debug1: /lab/profiles/pq-only/ssh_config line 2: Applying options for *
+Unsupported KEX algorithm "mlkem768x25519-sha256"
+/lab/profiles/pq-only/ssh_config line 5: Bad SSH2 KexAlgorithms 'mlkem768x25519-sha256,sntrup761x25519-sha512'.
+/lab/profiles/pq-only/ssh_config: terminating, 1 bad configuration options

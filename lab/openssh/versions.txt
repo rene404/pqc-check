@@ -1,4 +1,7 @@
-# OpenSSH portable versions the lab can build: <version> <sha256 of tarball>
+# Lab client versions: <version> <sha256 of the OpenSSH portable tarball>
 # Checksums verified against https://www.openssh.com/releasenotes.html
 10.6p2 9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b
 9.9p2 91aadb603e08cc285eddf965e1199d02585fa94d994d6cae5b41e1721e215673
+# Distribution builds: <name> distro <base image pinned by digest>
+ubuntu-22.04 distro ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+ubuntu-24.04 distro ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391

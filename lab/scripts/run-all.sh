@@ -9,10 +9,8 @@ LAB=$(cd "$(dirname "$0")/.." && pwd)
 cd "$LAB"
 DC=(docker compose)
 
-export CLIENT_VERSION=${CLIENT_VERSION:-10.6p2}
-CLIENT_SHA256=$(awk -v v="$CLIENT_VERSION" '$1==v {print $2}' openssh/versions.txt)
-[ -n "$CLIENT_SHA256" ] || { echo "unknown CLIENT_VERSION $CLIENT_VERSION" >&2; exit 2; }
-export CLIENT_SHA256
+# shellcheck source=client-env.sh
+source scripts/client-env.sh
 RUNS=runs/client-$CLIENT_VERSION
 mkdir -p "$RUNS"
 
@@ -24,7 +22,12 @@ mkdir -p "$RUNS"
 
 {
   echo "client_image=$(docker image inspect "pqc-lab/openssh:$CLIENT_VERSION" --format '{{.Id}}')"
-  echo "client_openssh=$CLIENT_VERSION sha256=$CLIENT_SHA256"
+  if [ -n "${CLIENT_BASE_IMAGE:-}" ]; then
+    echo "client_openssh=$CLIENT_VERSION distribution build, base_image=$CLIENT_BASE_IMAGE"
+    echo "client_package=$("${DC[@]}" exec -T client dpkg-query -W -f '${Package} ${Version}' openssh-client)"
+  else
+    echo "client_openssh=$CLIENT_VERSION sha256=$CLIENT_SHA256"
+  fi
   echo "server_image=$(docker image inspect pqc-lab/openssh:10.6p2 --format '{{.Id}}')"
   echo "server_openssh=10.6p2"
   echo "base_image=$(sed -n 's/^ARG BASE_IMAGE=//p' openssh/Dockerfile)"
@@ -71,7 +74,7 @@ for f in scenarios/*.env; do
       printf '%s' "$setup_log" > "$RUNS/$id/setup.log"
     fi
     sleep 1
-    if [ "$TARGET" != lab-closed ]; then
+    if [ "$TARGET" != lab-closed ] && "${DC[@]}" config --services | grep -qx "$TARGET"; then
       "${DC[@]}" logs --no-log-prefix --since "$since" "$TARGET" > "$RUNS/$id/server.log" 2>&1 || true
     fi
     cp "$f" "$RUNS/$id/scenario.env"

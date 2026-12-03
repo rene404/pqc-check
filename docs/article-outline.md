@@ -35,7 +35,8 @@ eine Ergebnistabelle.
 ## 3. Das Labor (kurz, Vertrauen schaffen)
 
 - Docker, OpenSSH aus dem Quellcode mit geprüfter Prüfsumme; Server 10.6p2,
-  Clients 10.6p2 und 9.9p2; 13 Szenarien plus ein Multiplexing-Experiment; Rohlogs im Repo.
+  Clients 10.6p2 und 9.9p2 sowie die Pakete von Ubuntu 22.04 (8.9p1) und
+  24.04 (9.6p1); 15 Szenarien plus ein Multiplexing-Experiment; Rohlogs im Repo.
 - Gemessen wird mit dem echten `ssh -vv`, keine eigene SSH-Implementierung.
 
 ## 4. Befunde (Kern, je ein Absatz + Beleg)
@@ -52,6 +53,8 @@ eine Ergebnistabelle.
 | 4.8 | Abgelehnter Host-Key: Der Algorithmus steht im Log, verwendet wurde er nie. | 06/07: `kex: algorithm` vorhanden, kein NEWKEYS |
 | 4.9 | ML-DSA mit `HostKeyAlgorithms ^…` bevorzugen: klappt, wenn der ML-DSA-Key bekannt ist – kennt known_hosts nur Ed25519, kommt **„REMOTE HOST IDENTIFICATION HAS CHANGED!“**. Bei `^` sortiert der Client nicht nach known_hosts um. | 10.6p2/12 vs. 13; sshconnect2.c:238–241, hostfile.c:343 |
 | 4.10 | Sitzungen über eine bestehende ControlMaster-Verbindung erben deren Schlüsselaustausch – auch wenn er klassisch ist und die Sitzung selbst anders konfiguriert wäre. | `lab/runs/client-*/experiment-mux/`: Master `curve25519-sha256`, Sitzung ohne `kex:`-Zeile |
+| 4.11 | Ubuntu 22.04 (LTS, OpenSSH 8.9p1) handelt mit Standardeinstellungen **klassisch** aus, obwohl sntrup in seiner Liste steht und der Server ML-KEM und sntrup kann; Ubuntu 24.04 (9.6p1) nimmt sntrup. Die Distribution entscheidet mit. | ubuntu-22.04/01 vs. ubuntu-24.04/01; `ssh-G.txt` (sntrup an 6. Stelle) |
+| 4.12 | Eine PQ-only-Konfiguration mit `mlkem768x25519-sha256` legt ältere Clients schon beim Lesen der Konfiguration lahm (`Bad SSH2 KexAlgorithms`). | `runs/client-ubuntu-*/experiment-pq-only-config/` |
 
 Ergebnistabelle wie im README („Why“), ergänzt um 4.3 und 4.5.
 

@@ -1,0 +1,96 @@
+{
+  "fixture": {
+    "client_version": "ubuntu-22.04",
+    "scenario": "07-hybrid-changed-strict",
+    "raw_log": "lab/runs/client-ubuntu-22.04/07-hybrid-changed-strict/ssh-vv.log"
+  },
+  "target": {
+    "host": "lab-hybrid",
+    "port": 22,
+    "resolved_ip": "172.30.0.4"
+  },
+  "client": {
+    "version": "OpenSSH_8.9p1 Ubuntu-3ubuntu0.18",
+    "profile": "changed-strict",
+    "mode": "profile",
+    "effective_kexalgorithms": [
+      "curve25519-sha256",
+      "curve25519-sha256@libssh.org",
+      "ecdh-sha2-nistp256",
+      "ecdh-sha2-nistp384",
+      "ecdh-sha2-nistp521",
+      "sntrup761x25519-sha512@openssh.com",
+      "diffie-hellman-group-exchange-sha256",
+      "diffie-hellman-group16-sha512",
+      "diffie-hellman-group18-sha512",
+      "diffie-hellman-group14-sha256"
+    ],
+    "strict_host_key_checking": "true",
+    "known_hosts_state": {
+      "entry_present": true,
+      "types": [
+        "ssh-ed25519"
+      ]
+    },
+    "proxy": "none"
+  },
+  "server": {
+    "banner": "OpenSSH_10.6"
+  },
+  "kex": {
+    "algorithm": "curve25519-sha256",
+    "pq_class": "classical",
+    "completed": false
+  },
+  "host_key": {
+    "algorithm": "ssh-ed25519",
+    "pq_class": "classical",
+    "trust": "changed"
+  },
+  "user_auth": "not_evaluated",
+  "events": [
+    "kex_selected",
+    "host_key_rejected"
+  ],
+  "termination": {
+    "reason": "host_key_rejected",
+    "source": "log"
+  },
+  "evidence": {
+    "server.banner": [
+      {
+        "line": 24,
+        "text": "debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6"
+      }
+    ],
+    "kex.algorithm": [
+      {
+        "line": 58,
+        "text": "debug1: kex: algorithm: curve25519-sha256"
+      }
+    ],
+    "host_key.algorithm": [
+      {
+        "line": 59,
+        "text": "debug1: kex: host key algorithm: ssh-ed25519"
+      }
+    ],
+    "host_key.trust": [
+      {
+        "line": 68,
+        "text": "@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @"
+      },
+      {
+        "line": 81,
+        "text": "Host key verification failed."
+      }
+    ],
+    "termination.reason": [
+      {
+        "line": 81,
+        "text": "Host key verification failed."
+      }
+    ]
+  },
+  "missing_evidence": []
+}

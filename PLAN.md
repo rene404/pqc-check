@@ -162,6 +162,13 @@ Parser zusätzlich mit Log-Fixtures mehrerer OpenSSH-Versionen testen
   failed.` (`confirm()`, sshconnect.c). Client 9.9p2 meldet unbekannte
   Schlüsseltypen in known_hosts als `parse error in hostkeys file`.
 
+- **Befehle aus der Nutzer-Konfiguration laufen mit:** `Match exec` wird von
+  jedem `ssh`-Aufruf ausgeführt, auch von `ssh -G` (readconf.c,
+  `execute_in_shell`); pro Messung im Labor nachgezählt: dreimal.
+  `KnownHostsCommand` läuft im Modus `profile` wie konfiguriert. pqc-check
+  schreibt selbst keine Dateien, filtert die Konfiguration aber nicht; steht
+  im README.
+
 ## Umsetzung
 
 - Sprache: **Python** (nur Standardbibliothek). OpenSSH bleibt die eigentliche

@@ -5,7 +5,7 @@ Stand: 2026-12-03. Status: Labor steht (Server 10.6p2, Clients 10.6p2 und
 Erwartungen manuell geprüft, 22 erwartete Berichte freigegeben
 (`lab/expected/`), Parser und CLI (`pqc_check/`) bestehen alle Fixtures und
 den End-to-End-Lauf im Labor (beide Client-Versionen). Offen bis v0.1:
-Release-Vorbereitung (Lizenz, Artikel).
+Release-Vorbereitung (Artikel).
 
 ## Zweck
 

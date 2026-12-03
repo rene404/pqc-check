@@ -157,3 +157,7 @@ lab/scripts/run-all.sh                                # re-record raw logs (clie
 CLIENT_VERSION=9.9p2 lab/scripts/run-all.sh           # ... with client 9.9p2
 lab/scripts/cli-e2e.py                                # CLI against the live lab
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).

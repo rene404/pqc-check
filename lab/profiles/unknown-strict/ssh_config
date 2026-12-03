@@ -1,0 +1,5 @@
+# Client profile "unknown-strict": no known host keys, strict checking.
+Host *
+    User labuser
+    UserKnownHostsFile /state/known_hosts/empty
+    StrictHostKeyChecking yes

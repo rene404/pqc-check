@@ -1,6 +1,8 @@
 # pqc-check – Plan v0.1 (nur SSH)
 
-Stand: 2026-12-03. Status: Plan abgestimmt, noch kein Code.
+Stand: 2026-12-03. Status: Labor steht (OpenSSH 10.6p2), zehn Läufe mit Rohlogs
+in `lab/runs/`, Erwartungen manuell geprüft (Meilenstein-Schritte 1–3). Parser
+noch nicht begonnen.
 
 ## Zweck
 
@@ -122,6 +124,23 @@ Parser zusätzlich mit Log-Fixtures mehrerer OpenSSH-Versionen testen
 2. Pro Lauf Rohlog, Versionen, Argumente und `ssh -G`-Ausgabe ablegen.
 3. Erwartungen einmal manuell gegen die Logs prüfen.
 4. Daraus Parser-Fixtures und automatisierte Tests erstellen; erst dann Parser.
+
+### Erkenntnisse aus dem Labor (10.6p2, Belege in `lab/README.md`)
+
+- **PQ-Warnung ist kein verlässliches Signal:** Der Client warnt nur, wenn
+  `KexAlgorithms` nicht vom Nutzer gesetzt ist (`sshconnect.c:1660`).
+  Szenario 03 handelt klassisch aus, ohne Warnung. Klasse nur aus
+  `kex: algorithm:` ableiten.
+- **Timeout sieht im Log wie ein sauberes Ende aus:** Szenario 10 endet mit
+  `debug1: Exit status 0`, obwohl `timeout` ssh beendet hat (Exit 124).
+  `termination.reason` kommt vom Runner, nicht aus dem Log.
+- **`ControlPath=none` fehlt in `ssh -G`** (`dump_cfg_string` überspringt
+  ungesetzte Werte). Messoptionen im Bericht aus den Argumenten, nicht aus
+  `ssh -G`.
+- **`ssh -G`-Ausgabe in 10.6 geändert** (Release Notes: „fix case for ssh -G
+  option output; bz4005“). Noch nicht geprüft, was genau; Schlüssel
+  case-insensitiv vergleichen, Fixtures älterer Versionen (z. B. 9.9p2,
+  10.0p2) nötig.
 
 ## Nicht in v0.1
 

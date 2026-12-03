@@ -1,0 +1,9 @@
+Server listening on 0.0.0.0 port 22.
+Server listening on :: port 22.
+Connection from 172.30.0.6 port 34374 on 172.30.0.5 port 22 rdomain ""
+kex_exchange_identification: client sent invalid protocol identifier "" [preauth]
+send_error: write: Broken pipe [preauth]
+banner exchange: Connection from 172.30.0.6 port 34374: invalid format [preauth]
+srclimit_penalise: ipv4: new 172.30.0.6/32 deferred penalty of 1.000 seconds for penalty: connections without attempting authentication
+Connection from 172.30.0.6 port 34378 on 172.30.0.5 port 22 rdomain ""
+Connection closed by authenticating user labuser 172.30.0.6 port 34378 [preauth]

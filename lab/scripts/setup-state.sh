@@ -1,0 +1,43 @@
+#!/bin/sh
+# Generates the synthetic lab keys and known_hosts files into the lab-state
+# volume (/state). Idempotent: existing keys are kept, known_hosts files are
+# rebuilt from them.
+set -eu
+
+STATE=/state
+SERVERS="lab-hybrid lab-classic lab-none-auth"
+
+for s in $SERVERS; do
+  d="$STATE/hostkeys/$s"
+  mkdir -p "$d"
+  for t in ed25519 ecdsa rsa; do
+    [ -f "$d/ssh_host_${t}_key" ] || \
+      ssh-keygen -q -t "$t" -N '' -C "$s-lab-host-key" -f "$d/ssh_host_${t}_key"
+  done
+done
+
+mkdir -p "$STATE/client" "$STATE/decoy" "$STATE/known_hosts"
+[ -f "$STATE/client/id_ed25519" ] || \
+  ssh-keygen -q -t ed25519 -N '' -C labuser-lab-client-key -f "$STATE/client/id_ed25519"
+cp "$STATE/client/id_ed25519.pub" "$STATE/client/authorized_keys"
+chmod 644 "$STATE/client/authorized_keys"
+
+# Decoy key: recorded for lab-hybrid in the "changed" known_hosts file.
+[ -f "$STATE/decoy/ssh_host_ed25519_key" ] || \
+  ssh-keygen -q -t ed25519 -N '' -C decoy-lab-host-key -f "$STATE/decoy/ssh_host_ed25519_key"
+
+kh_line() { # host pubkey-file
+  printf '%s %s\n' "$1" "$(cut -d' ' -f1,2 "$2")"
+}
+
+: > "$STATE/known_hosts/all"
+for s in $SERVERS; do
+  for t in ed25519 ecdsa rsa; do
+    kh_line "$s" "$STATE/hostkeys/$s/ssh_host_${t}_key.pub" >> "$STATE/known_hosts/all"
+  done
+done
+: > "$STATE/known_hosts/empty"
+kh_line lab-hybrid "$STATE/decoy/ssh_host_ed25519_key.pub" > "$STATE/known_hosts/changed"
+chmod 644 "$STATE"/known_hosts/*
+
+echo "lab state ready"

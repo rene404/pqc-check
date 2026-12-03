@@ -1,0 +1,10 @@
+# Client profile "controlmaster": connection sharing configured. The lab
+# setup opens a master connection with the synthetic client key first.
+Host *
+    User labuser
+    UserKnownHostsFile /state/known_hosts/all
+    IdentityFile /state/client/id_ed25519
+    IdentitiesOnly yes
+    ControlMaster auto
+    ControlPath /tmp/pqc-lab-cm-%C
+    ControlPersist yes

@@ -1,0 +1,5 @@
+# Client profile "classic-only": only classical key exchange allowed.
+Host *
+    User labuser
+    UserKnownHostsFile /state/known_hosts/all
+    KexAlgorithms curve25519-sha256

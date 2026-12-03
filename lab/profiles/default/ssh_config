@@ -1,0 +1,4 @@
+# Client profile "default": OpenSSH defaults, all lab host keys known.
+Host *
+    User labuser
+    UserKnownHostsFile /state/known_hosts/all

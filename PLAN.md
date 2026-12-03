@@ -1,12 +1,9 @@
 # pqc-check – Plan v0.1 (nur SSH)
 
-Stand: 2026-12-03. Status: Labor steht (Server 10.6p2, Clients 10.6p2 und
-9.9p2), 13 Szenarien (12/13 nur 10.6p2) mit Rohlogs in
-`lab/runs/client-<version>/`, Erwartungen manuell geprüft, 24 erwartete
-Berichte freigegeben
-(`lab/expected/`), Parser und CLI (`pqc_check/`) bestehen alle Fixtures und
-den End-to-End-Lauf im Labor (beide Client-Versionen). Offen bis v0.1:
-Release-Vorbereitung (Artikel).
+Stand: 2026-12-03. Status: **v0.1.0 veröffentlicht (Tag `v0.1.0`, Repo
+privat).** Labor mit 13 Szenarien (Server 10.6p2, Clients 10.6p2 und 9.9p2),
+24 freigegebene erwartete Berichte, Parser und CLI geprüft (offline und live
+im Labor). Offen: Artikel, Öffentlichstellen des Repos.
 
 ## Zweck
 

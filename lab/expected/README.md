@@ -4,8 +4,9 @@ One JSON file per lab run: `client-<version>/<scenario>.json`. Together with
 the raw files in `lab/runs/client-<version>/<scenario>/` they form the parser
 fixtures. They are language-independent.
 
-**Status: approved by the author (2026-12-03).** The parser is written
-against these expectations.
+**Status: approved by the author (2026-12-03)**, including scenarios 14/15
+and the Ubuntu 22.04/24.04 fixtures. The parser is written against these
+expectations.
 
 ## How they were made
 
@@ -49,7 +50,22 @@ KEX class / host key class: **H** = hybrid_pq, **C** = classical, – = not reac
 | 12 | 10.6p2 | mlkem768x25519-sha256 | H | yes | ssh-mldsa44-ed25519 | H | verified | as 01 | auth_denied |
 | 13 | 10.6p2 | mlkem768x25519-sha256 | H | no | ssh-mldsa44-ed25519 | H | changed | kex_selected, host_key_rejected | host_key_rejected |
 
+| 14 | 10.6p2 / 9.9p2 | mlkem… / sntrup… | H | yes | ssh-ed25519 | C | **unknown** (accepted by `accept-new`, not verified) | kex_selected, **host_key_added**, newkeys_sent, newkeys_received | auth_denied |
+| 15 | both | – | – | no | – | – | – | – | connect_failed (`Could not resolve hostname`), `resolved_ip` null |
+
 12 and 13 exist for client 10.6p2 only. Status of 12/13: approved by the author (2026-12-03).
+
+### Ubuntu clients
+
+| # | Client | KEX algorithm | KEX | completed | Host key | Trust | Termination |
+|---|---|---|---|---|---|---|---|
+| 01, 06–10, 14 | ubuntu-22.04 (8.9p1) | **curve25519-sha256** | **C** | as 10.6p2 | ssh-ed25519 | as 10.6p2 | as 10.6p2 |
+| 01, 06–10, 14 | ubuntu-24.04 (9.6p1) | sntrup761x25519-sha512@openssh.com | H | as 10.6p2 | ssh-ed25519 | as 10.6p2 | as 10.6p2 |
+| 02, 03, 05, 15 | both | as 9.9p2 | | | | | |
+| 11 | both | default of the client | | no | ssh-ed25519 | unknown | host_key_rejected (as 9.9p2) |
+
+04 is not a fixture for the Ubuntu clients (`ssh -G` fails on the profile,
+`lab/README.md` finding 13); 12/13 are not run.
 
 Other fields (same pattern in all files): `target` (host, port, resolved IP),
 `client.version/profile/mode`, `client.effective_kexalgorithms` (list from
@@ -72,5 +88,8 @@ Other fields (same pattern in all files): `target` (host, port, resolved IP),
    `Host key verification failed.` plus the known_hosts `parse error` lines;
    the absence of an `is known and matches` line is checked by the script.
 5. **Values unchanged** from `ssh -G` (`true`, not normalised to `yes`).
-6. **`known_hosts_state.types`** uses the key type names as written in
+6. **accept-new in the profile (14):** trust `unknown`, event
+   `host_key_added` (in observe mode the same line is `host_key_added_observe`).
+   The key was accepted, not verified; no new trust value.
+7. **`known_hosts_state.types`** uses the key type names as written in
    known_hosts (`ssh-rsa`, not the signature algorithm `rsa-sha2-512`).

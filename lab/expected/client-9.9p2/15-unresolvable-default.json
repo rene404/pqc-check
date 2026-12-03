@@ -1,0 +1,78 @@
+{
+  "fixture": {
+    "client_version": "9.9p2",
+    "scenario": "15-unresolvable-default",
+    "raw_log": "lab/runs/client-9.9p2/15-unresolvable-default/ssh-vv.log"
+  },
+  "target": {
+    "host": "unresolvable.invalid",
+    "port": 22,
+    "resolved_ip": null
+  },
+  "client": {
+    "version": "OpenSSH_9.9p2",
+    "profile": "default",
+    "mode": "profile",
+    "effective_kexalgorithms": [
+      "sntrup761x25519-sha512",
+      "sntrup761x25519-sha512@openssh.com",
+      "mlkem768x25519-sha256",
+      "curve25519-sha256",
+      "curve25519-sha256@libssh.org",
+      "ecdh-sha2-nistp256",
+      "ecdh-sha2-nistp384",
+      "ecdh-sha2-nistp521",
+      "diffie-hellman-group-exchange-sha256",
+      "diffie-hellman-group16-sha512",
+      "diffie-hellman-group18-sha512",
+      "diffie-hellman-group14-sha256"
+    ],
+    "strict_host_key_checking": "ask",
+    "known_hosts_state": {
+      "entry_present": false,
+      "types": []
+    },
+    "proxy": "none"
+  },
+  "server": {
+    "banner": null
+  },
+  "kex": {
+    "algorithm": null,
+    "pq_class": null,
+    "completed": false
+  },
+  "host_key": {
+    "algorithm": null,
+    "pq_class": null,
+    "trust": null
+  },
+  "user_auth": "not_evaluated",
+  "events": [],
+  "termination": {
+    "reason": "connect_failed",
+    "source": "log"
+  },
+  "evidence": {
+    "termination.reason": [
+      {
+        "line": 7,
+        "text": "ssh: Could not resolve hostname unresolvable.invalid: Temporary failure in name resolution"
+      }
+    ]
+  },
+  "missing_evidence": [
+    {
+      "field": "kex.algorithm",
+      "reason": "no key exchange started"
+    },
+    {
+      "field": "host_key.algorithm",
+      "reason": "key exchange did not reach host key selection"
+    },
+    {
+      "field": "host_key.trust",
+      "reason": "no host key received"
+    }
+  ]
+}

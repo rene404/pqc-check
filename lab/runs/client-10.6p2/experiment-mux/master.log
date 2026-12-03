@@ -2,8 +2,8 @@ debug1: OpenSSH_10.6p2, OpenSSL 3.5.9 29 Sep 2026
 debug1: Reading configuration data /lab/profiles/controlmaster/ssh_config
 debug1: /lab/profiles/controlmaster/ssh_config line 3: Applying options for *
 debug1: Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
-debug1: auto-mux: Trying existing master at '/tmp/pqc-lab-cm-1148abcd9b72437d17850f90fbcb647e05badc2d'
-debug1: Control socket "/tmp/pqc-lab-cm-1148abcd9b72437d17850f90fbcb647e05badc2d" does not exist
+debug1: auto-mux: Trying existing master at '/tmp/pqc-lab-cm-7cec0679cdc13279579c5597c532e626bd5695f6'
+debug1: Control socket "/tmp/pqc-lab-cm-7cec0679cdc13279579c5597c532e626bd5695f6" does not exist
 debug1: loaded pubkey from /state/client/id_ed25519: ED25519 SHA256:e+L38wCD4NmWIUY7PYwTEeQKSA2tzCJIs4Is4K8wAu4
 debug1: identity file /state/client/id_ed25519 type 2
 debug1: no identity pubkey loaded from /state/client/id_ed25519
@@ -97,7 +97,7 @@ debug1: Server accepts key: /state/client/id_ed25519 ED25519 SHA256:e+L38wCD4NmW
 Authenticated to lab-hybrid ([172.30.0.4]:22) using "publickey".
 debug1: setting up multiplex master socket
 debug2: fd 5 setting O_NONBLOCK
-debug1: channel 0: new mux listener [/tmp/pqc-lab-cm-1148abcd9b72437d17850f90fbcb647e05badc2d] (inactive timeout: 0.000000)
+debug1: channel 0: new mux listener [/tmp/pqc-lab-cm-7cec0679cdc13279579c5597c532e626bd5695f6] (inactive timeout: 0.000000)
 debug1: forking to background
 debug1: Entering interactive session.
 debug1: pledge: id
@@ -189,8 +189,8 @@ debug2: fd 6 setting O_NONBLOCK
 debug1: channel 1: new mux-control [mux-control] (inactive timeout: 0.000000)
 debug2: mux_master_process_hello: channel 1 client version 4
 debug2: mux_master_process_terminate: channel 1: terminate request
-debug1: channel 0: free: /tmp/pqc-lab-cm-1148abcd9b72437d17850f90fbcb647e05badc2d, nchannels 2
+debug1: channel 0: free: /tmp/pqc-lab-cm-7cec0679cdc13279579c5597c532e626bd5695f6, nchannels 2
 debug1: channel 1: free: mux-control, nchannels 1
 Transferred: sent 2172, received 4440 bytes, in 0.0 seconds
-Bytes per second: sent 199008.9, received 406813.8
+Bytes per second: sent 178742.1, received 365384.5
 debug1: Exit status -1

@@ -1,0 +1,19 @@
+# Lab client with the OpenSSH client as packaged by a distribution (not built
+# from source), to record parser fixtures for real distribution builds,
+# including their patches. Base image pinned by digest (openssh/versions.txt);
+# the exact package version is recorded per run in environment.txt.
+# Client only: the lab servers stay on the source build (Dockerfile).
+
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+ARG OPENSSH_VERSION
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      openssh-client coreutils procps python3 \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --create-home --shell /bin/sh labuser
+LABEL org.pqc-check.openssh-version="${OPENSSH_VERSION}"
+
+COPY scripts/ /lab/scripts/
+COPY servers/ /lab/servers/
+COPY profiles/ /lab/profiles/

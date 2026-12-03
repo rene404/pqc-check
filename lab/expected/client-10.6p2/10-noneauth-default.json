@@ -7,7 +7,7 @@
   "target": {
     "host": "lab-none-auth",
     "port": 22,
-    "resolved_ip": "172.30.0.4"
+    "resolved_ip": "172.30.0.5"
   },
   "client": {
     "version": "OpenSSH_10.6p2",

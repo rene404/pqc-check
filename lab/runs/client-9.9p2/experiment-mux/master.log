@@ -2,8 +2,8 @@ OpenSSH_9.9p2, OpenSSL 3.5.9 29 Sep 2026
 debug1: Reading configuration data /lab/profiles/controlmaster/ssh_config
 debug1: /lab/profiles/controlmaster/ssh_config line 3: Applying options for *
 debug1: Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
-debug1: auto-mux: Trying existing master at '/tmp/pqc-lab-cm-f2884470594844a6b3d7b436042ed4b07d11a419'
-debug1: Control socket "/tmp/pqc-lab-cm-f2884470594844a6b3d7b436042ed4b07d11a419" does not exist
+debug1: auto-mux: Trying existing master at '/tmp/pqc-lab-cm-87cd3bf403dfa745d4e5347d1a00cd84d6299a92'
+debug1: Control socket "/tmp/pqc-lab-cm-87cd3bf403dfa745d4e5347d1a00cd84d6299a92" does not exist
 debug2: resolving "lab-hybrid" port 22
 debug1: Connecting to lab-hybrid [172.30.0.5] port 22.
 debug1: Connection established.
@@ -98,7 +98,7 @@ debug1: Server accepts key: /state/client/id_ed25519 ED25519 SHA256:e+L38wCD4NmW
 Authenticated to lab-hybrid ([172.30.0.5]:22) using "publickey".
 debug1: setting up multiplex master socket
 debug2: fd 5 setting O_NONBLOCK
-debug1: channel 0: new mux listener [/tmp/pqc-lab-cm-f2884470594844a6b3d7b436042ed4b07d11a419] (inactive timeout: 0)
+debug1: channel 0: new mux listener [/tmp/pqc-lab-cm-87cd3bf403dfa745d4e5347d1a00cd84d6299a92] (inactive timeout: 0)
 debug2: fd 4 setting TCP_NODELAY
 debug1: forking to background
 debug1: Entering interactive session.
@@ -186,8 +186,8 @@ debug2: fd 6 setting O_NONBLOCK
 debug1: channel 1: new mux-control [mux-control] (inactive timeout: 0)
 debug2: mux_master_process_hello: channel 1 client version 4
 debug2: mux_master_process_terminate: channel 1: terminate request
-debug1: channel 0: free: /tmp/pqc-lab-cm-f2884470594844a6b3d7b436042ed4b07d11a419, nchannels 2
+debug1: channel 0: free: /tmp/pqc-lab-cm-87cd3bf403dfa745d4e5347d1a00cd84d6299a92, nchannels 2
 debug1: channel 1: free: mux-control, nchannels 1
 Transferred: sent 2028, received 4440 bytes, in 0.0 seconds
-Bytes per second: sent 201035.1, received 440136.0
+Bytes per second: sent 157794.9, received 345468.2
 debug1: Exit status -1

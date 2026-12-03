@@ -2,7 +2,7 @@ debug1: OpenSSH_10.6p2, OpenSSL 3.5.9 29 Sep 2026
 debug1: Reading configuration data /lab/profiles/controlmaster/ssh_config
 debug1: /lab/profiles/controlmaster/ssh_config line 3: Applying options for *
 debug1: Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
-debug1: auto-mux: Trying existing master at '/tmp/pqc-lab-cm-1148abcd9b72437d17850f90fbcb647e05badc2d'
+debug1: auto-mux: Trying existing master at '/tmp/pqc-lab-cm-7cec0679cdc13279579c5597c532e626bd5695f6'
 debug2: fd 3 setting O_NONBLOCK
 debug2: mux_client_hello_exchange: master version 4
 debug1: Received 'info' extension

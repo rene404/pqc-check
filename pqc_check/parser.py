@@ -33,7 +33,9 @@ PATTERNS = {
     "known_hosts_parse_error": r"debug1: .*: parse error in hostkeys file",
     "pq_warning": r"\*\* WARNING: connection is not using a post-quantum key exchange algorithm\.",
     "unable_to_negotiate": r"Unable to negotiate with .*",
-    "connect_failed": r"ssh: (connect to host .* port \d+: .*|Could not resolve hostname .*)",
+    # "ssh: connect to host" is fixed text (sshconnect.c); the resolver error
+    # starts with the program name (__progname, ssh.c resolve_host()).
+    "connect_failed": r"ssh: connect to host .* port \d+: .*|\S+: Could not resolve hostname .*",
     "auth_denied": r".*: Permission denied \(.*\)\.",
     "none_auth_accepted": r'Authenticated to .* using "none"\.',
 }

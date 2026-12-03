@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.1.1 – 2026-12-03
+
+- Works with OpenSSH clients older than 8.7: `ForkAfterAuthentication` (8.7)
+  and `KnownHostsCommand` (8.5) are only passed to clients that know them
+  (checked with 8.4p1).
+- `--timeout` is one limit for the whole run, including both `ssh -G` calls.
+- `target.host` is the destination as given (an alias stays an alias; also
+  `ssh://` URIs); known_hosts lookups still use the HostName from `ssh -G`.
+- `--raw-dir`: removed again if the run fails; the report no longer points to
+  it if writing the raw data fails.
+- `ssh -V` running into the time limit is reported as an error instead of a
+  traceback.
+- If `ssh -G` (e.g. a slow `Match exec`) leaves less than `ConnectTimeout`
+  + 1 s, the run stops with an error instead of blaming the server with a
+  `timeout`.
+- Recognises the version string of Win32-OpenSSH (`OpenSSH_for_Windows_…`).
+- `--raw-dir`: parent directories created for the run and partially written
+  files are removed again on failure.
+- Parser: the resolver error (`<program>: Could not resolve hostname …`) is
+  `connect_failed` whatever the ssh binary is called.
+- Lab: scenario 14 (`StrictHostKeyChecking accept-new` in the profile) and
+  15 (host name that does not resolve); Ubuntu 22.04 (OpenSSH 8.9p1) and
+  24.04 (9.6p1) package clients as fixtures (52 expected reports). Ubuntu
+  22.04 negotiates classical `curve25519-sha256` by default.
+- Lab: `make_expected.py` fails on missing run directories;
+  `mux-experiment.sh` waits for sshd and checks the master connection.
+
 ## 0.1.0 – 2026-12-03
 
 First release. SSH only.

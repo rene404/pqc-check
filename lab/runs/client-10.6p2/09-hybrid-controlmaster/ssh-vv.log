@@ -7,7 +7,7 @@ debug1: loaded pubkey from /state/client/id_ed25519: ED25519 SHA256:e+L38wCD4NmW
 debug1: identity file /state/client/id_ed25519 type 2
 debug1: no identity pubkey loaded from /state/client/id_ed25519
 debug2: resolving "lab-hybrid" port 22
-debug1: Connecting to lab-hybrid [172.30.0.5] port 22.
+debug1: Connecting to lab-hybrid [172.30.0.3] port 22.
 debug2: fd 3 setting O_NONBLOCK
 debug1: fd 3 clearing O_NONBLOCK
 debug1: Connection established.

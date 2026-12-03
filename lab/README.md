@@ -10,7 +10,7 @@ involved.
 | Item | Value |
 |---|---|
 | OpenSSH servers | portable 10.6p2, built from source |
-| OpenSSH client | any version in `openssh/versions.txt` (currently 10.6p2, 9.9p2); SHA256 of each tarball matches the release notes |
+| OpenSSH client | any version in `openssh/versions.txt`: source builds 10.6p2, 9.9p2 (SHA256 of each tarball matches the release notes) and distribution packages Ubuntu 22.04 / 24.04 (`openssh-client` from the pinned base image; the exact package version is in `runs/client-ubuntu-*/environment.txt`) |
 | Base image | `debian:trixie-slim@sha256:8aa5a7bf…b35b44a0` |
 | Build | `--without` PAM (default), `make install-nokeys` |
 | Python | Debian `python3` in the image, only to run the CLI end-to-end check |
@@ -25,6 +25,7 @@ is recreated.
 | Path | Content |
 |---|---|
 | `compose.yaml`, `openssh/Dockerfile` | lab definition; lab files are copied into the image (no bind mounts) |
+| `openssh/Dockerfile.distro` | client with the distribution's `openssh-client` package (servers stay on the source build) |
 | `servers/<name>/sshd_config` | `lab-hybrid` (OpenSSH defaults), `lab-classic` (`KexAlgorithms curve25519-sha256`), `lab-none-auth` (accepts `none`) |
 | `profiles/<name>/ssh_config` | client profiles |
 
@@ -37,10 +38,13 @@ Every server has host keys of all types `ssh-keygen -A` creates in 10.6
 | `scripts/mux-experiment.sh` | experiment for the article: session over an existing ControlMaster connection (`runs/client-<version>/experiment-mux/`) |
 | `scripts/cli-e2e.py` | runs the pqc-check CLI in the client container for every scenario and compares it with `expected/` |
 | `expected/` | approved expected reports (fixtures), see `expected/README.md` |
-| `openssh/versions.txt` | buildable client versions with tarball SHA256 |
+| `openssh/versions.txt` | client versions: source builds with tarball SHA256, distribution builds with pinned base image |
+| `scripts/client-env.sh` | reads `openssh/versions.txt` for `CLIENT_VERSION` (used by all lab scripts) |
 | `runs/client-<version>/<scenario>/` | raw evidence of the latest run per client version |
 
 `lab-closed` is a running container with nothing listening on port 22.
+`unresolvable.invalid` (scenario 15) is a name that cannot resolve (`.invalid`,
+RFC 2606).
 
 ## Running
 
@@ -48,6 +52,7 @@ Every server has host keys of all types `ssh-keygen -A` creates in 10.6
 lab/scripts/run-all.sh                          # all scenarios, client 10.6p2
 lab/scripts/run-all.sh 06 07                    # selected scenarios
 CLIENT_VERSION=9.9p2 lab/scripts/run-all.sh     # other client version
+CLIENT_VERSION=ubuntu-24.04 lab/scripts/run-all.sh   # distribution build
 docker compose -f lab/compose.yaml down -v   # remove lab incl. keys
 ```
 
@@ -80,9 +85,10 @@ Checked by hand against `runs/client-10.6p2/*/ssh-vv.log`. All match the plan; f
 | 09 | lab-hybrid, controlmaster | `setup.log`: `Master running` before and after; measurement log has its own `kex: algorithm: mlkem768x25519-sha256` + NEWKEYS, no mux lines | new KEX despite master |
 | 10 | lab-none-auth, default | `Authenticated to lab-none-auth ([…]:22) using "none".`; `run.txt`: exit 124, killed by timeout after 10 s | none_auth_accepted, termination timeout |
 | 11 | lab-hybrid, mldsa-known | `kex: host key algorithm: ssh-mldsa44-ed25519`, `Host 'lab-hybrid' is known and matches the MLDSA44-ED25519 host key.`, NEWKEYS sent + received | host key hybrid_pq, verified, completed |
-
 | 12 | lab-hybrid, mldsa-preferred (`HostKeyAlgorithms ^ssh-mldsa44-ed25519`, all keys known) | `kex: host key algorithm: ssh-mldsa44-ed25519`, `… matches the MLDSA44-ED25519 host key.`, NEWKEYS sent + received | host key hybrid_pq, verified, completed |
 | 13 | lab-hybrid, mldsa-preferred-ed25519-known (same preference, only the Ed25519 key known) | `kex: host key algorithm: ssh-mldsa44-ed25519`, `WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!`, `Offending ED25519 key …`, `Host key verification failed.`, no NEWKEYS | not completed, trust changed, host_key_rejected |
+| 14 | lab-hybrid, unknown-accept-new (no known keys, `StrictHostKeyChecking accept-new`) | `Warning: Permanently added 'lab-hybrid' (ED25519) to the list of known hosts.` (temp copy only; `profile_known_hosts_unchanged=yes`), NEWKEYS sent + received | completed, trust unknown (accepted, not verified), event host_key_added |
+| 15 | unresolvable.invalid, default | `ssh: Could not resolve hostname unresolvable.invalid: Temporary failure in name resolution`, no banner | connect_failed |
 
 Scenarios 12 and 13 run with client 10.6p2 only (`CLIENTS=` in the scenario
 file); 9.9p2 does not know `ssh-mldsa44-ed25519`. The hypothesis for 13 was
@@ -109,12 +115,33 @@ the client negotiates sntrup, not ML-KEM.
 | 11 | client does not know `ssh-mldsa44-ed25519`: `parse error in hostkeys file` for the known_hosts line, then `kex: host key algorithm: ssh-ed25519` and only `Host key verification failed.` (BatchMode + `StrictHostKeyChecking ask` rejects silently via `confirm()`, `sshconnect.c:583`) → host_key_rejected, trust unknown |
 | all with `known_hosts/all` | additional `parse error in hostkeys file` lines for the ML-DSA entries; no effect on the result |
 | 12, 13 | not run (key type unknown to 9.9p2) |
+| 14, 15 | identical apart from the KEX algorithm |
 
 The log lines used above are textually identical in both versions' source.
 
 The source references behind these expectations (10.6p2): `kex.c:906/925`
 (`kex:` lines), `kex.c:433/568` (NEWKEYS), `kexgen.c:171` host key verification
 before `kexgen.c:237` NEWKEYS sent, `auth2-none.c` + `auth-passwd.c` (none auth).
+
+## Verified results, Ubuntu clients (distribution packages)
+
+Checked by hand against `runs/client-ubuntu-*/*/ssh-vv.log`. Ubuntu 22.04
+ships OpenSSH 8.9p1 (`1:8.9p1-3ubuntu0.18`), Ubuntu 24.04 ships 9.6p1
+(`1:9.6p1-3ubuntu13.20`). Both builds have GSSAPI, so the
+`Unsupported option "gssapiauthentication"` line (finding 9) is absent.
+
+| # | Ubuntu 22.04 (8.9p1) | Ubuntu 24.04 (9.6p1) |
+|---|---|---|
+| 01, 06–10, 14 | `kex: algorithm: curve25519-sha256` – **classical**, no warning | `kex: algorithm: sntrup761x25519-sha512@openssh.com` (hybrid_pq) |
+| 02, 03, 05, 15 | as 10.6p2 / 9.9p2 (no PQ warning) | same |
+| 04 | not a fixture: `ssh -G` fails, see finding 13 | same |
+| 11 | as 9.9p2: `parse error`, `Host key verification failed.` → trust unknown | same |
+| 12, 13 | not run | not run |
+
+Ubuntu 22.04's default `KexAlgorithms` (`ssh -G`, `runs/client-ubuntu-22.04/01-hybrid-default/ssh-G.txt`)
+contains `sntrup761x25519-sha512@openssh.com`, but only in sixth place behind
+`curve25519-sha256` and the ECDH methods; the server supports both, so the
+client's first choice, curve25519-sha256, wins.
 
 ## Findings that matter for the parser
 
@@ -160,6 +187,20 @@ before `kexgen.c:237` NEWKEYS sent, `auth2-none.c` + `auth-passwd.c` (none auth)
     is negotiated; if known_hosts only has an Ed25519 key for the host, ssh
     reports `HOST_CHANGED` for a key of another type (`hostfile.c:343`) and
     shows "REMOTE HOST IDENTIFICATION HAS CHANGED!" (scenario 13).
+12. **The resolver error starts with the program name.** `%s: Could not
+    resolve hostname %.100s: %s` with `__progname` (`ssh.c:265`), unlike the
+    fixed `ssh: connect to host` (`sshconnect.c:554`). The lab network has no
+    upstream DNS, so the reason is `Temporary failure in name resolution`
+    instead of `Name or service not known`; both map to `connect_failed`.
+13. **A profile naming algorithms the client does not know fails before any
+    connection.** Ubuntu 22.04/24.04 with the `pq-only` profile:
+    `Unsupported KEX algorithm "mlkem768x25519-sha256"`, `Bad SSH2
+    KexAlgorithms …`, `ssh -G` exits 255 – pqc-check reports `ssh -G failed`
+    and exits 1. Recorded in `runs/client-ubuntu-*/experiment-pq-only-config/`;
+    scenario 04 is limited to the clients that know the names.
+14. **A distribution's LTS client can be classical by default.** Ubuntu 22.04
+    negotiates `curve25519-sha256` with a server that offers ML-KEM and sntrup
+    (see the Ubuntu table above).
 
 ## Experiment: sessions over an existing master connection
 

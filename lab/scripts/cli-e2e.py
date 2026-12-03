@@ -36,9 +36,13 @@ def get(d, path):
 
 
 def main():
-    sha = next(l.split()[1] for l in (LAB / "openssh/versions.txt").read_text().splitlines()
-               if l.split() and l.split()[0] == VERSION)
-    os.environ["CLIENT_SHA256"] = sha
+    # Same client build settings as run-all.sh (scripts/client-env.sh).
+    env = subprocess.run(["bash", "-c", "source scripts/client-env.sh && env -0"], cwd=LAB,
+                         env={**os.environ, "CLIENT_VERSION": VERSION}, check=True,
+                         capture_output=True, text=True).stdout
+    for k, _, v in (e.partition("=") for e in env.split("\0") if e):
+        if k.startswith("CLIENT_"):
+            os.environ[k] = v
     dc("up", "-d", "--build")
     dc("exec", "-T", "client", "rm", "-rf", "/opt/pqc_check")
     dc("cp", str(ROOT / "pqc_check"), "client:/opt/pqc_check")

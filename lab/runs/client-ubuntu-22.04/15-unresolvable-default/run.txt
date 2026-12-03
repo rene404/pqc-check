@@ -1,0 +1,9 @@
+target=unresolvable.invalid
+profile=default
+mode=profile
+timeout_seconds=15
+started=2026-12-03T18:56:45Z
+ended=2026-12-03T18:56:45Z
+ssh_exit=255
+resolved_ip=
+profile_known_hosts_unchanged=yes

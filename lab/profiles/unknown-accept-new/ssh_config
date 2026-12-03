@@ -1,0 +1,6 @@
+# Client profile "unknown-accept-new": no known host keys, new keys are
+# accepted and recorded (StrictHostKeyChecking accept-new, ssh_config(5)).
+Host *
+    User labuser
+    UserKnownHostsFile /state/known_hosts/empty
+    StrictHostKeyChecking accept-new

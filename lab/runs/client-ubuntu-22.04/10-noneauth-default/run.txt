@@ -1,0 +1,10 @@
+target=lab-none-auth
+profile=default
+mode=profile
+timeout_seconds=10
+started=2026-12-03T18:56:31Z
+ended=2026-12-03T18:56:41Z
+ssh_exit=124
+note=killed by timeout(1) after 10s
+resolved_ip=172.30.0.5
+profile_known_hosts_unchanged=yes

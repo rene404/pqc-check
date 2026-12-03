@@ -1,0 +1,8 @@
+OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024
+debug1: Reading configuration data /lab/profiles/default/ssh_config
+debug1: /lab/profiles/default/ssh_config line 2: Applying options for *
+debug2: resolving "lab-closed" port 22
+debug1: Connecting to lab-closed [172.30.0.2] port 22.
+debug2: fd 3 setting O_NONBLOCK
+debug1: connect to address 172.30.0.2 port 22: Connection refused
+ssh: connect to host lab-closed port 22: Connection refused

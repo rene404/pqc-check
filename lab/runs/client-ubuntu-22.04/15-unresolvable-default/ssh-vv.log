@@ -1,0 +1,5 @@
+OpenSSH_8.9p1 Ubuntu-3ubuntu0.18, OpenSSL 3.0.2 15 Mar 2022
+debug1: Reading configuration data /lab/profiles/default/ssh_config
+debug1: /lab/profiles/default/ssh_config line 2: Applying options for *
+debug2: resolving "unresolvable.invalid" port 22
+ssh: Could not resolve hostname unresolvable.invalid: Temporary failure in name resolution

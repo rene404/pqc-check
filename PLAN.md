@@ -2,8 +2,9 @@
 
 Stand: 2026-12-03. Status: Labor steht (Server 10.6p2, Clients 10.6p2 und
 9.9p2), je elf Läufe mit Rohlogs in `lab/runs/client-<version>/`,
-Erwartungen manuell geprüft (Meilenstein-Schritte 1–3). Nächster Schritt:
-erwartete JSON-Berichte, dann Parser (Python).
+Erwartungen manuell geprüft, 22 erwartete Berichte freigegeben
+(`lab/expected/`), Parser (`pqc_check/`) besteht alle Fixtures. Nächster
+Schritt: CLI (Messung, temporäre known_hosts-Kopie, JSON + Tabelle).
 
 ## Zweck
 

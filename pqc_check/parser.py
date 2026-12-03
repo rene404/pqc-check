@@ -1,0 +1,222 @@
+"""Builds a pqc-check report from one measurement's raw output.
+
+Inputs are the outputs of `ssh -V`, `ssh -G` and `ssh -vv` (stderr) plus the
+runner's own facts (target, profile, mode, exit code, timeout). Every value
+in the report is tied to the log lines it was taken from; values a run could
+not provide are None and listed under missing_evidence.
+
+The debug log is not a stable interface. The patterns below were checked
+against the OpenSSH 9.9p2 and 10.6p2 sources (see lab/README.md) and are
+exercised by the lab fixtures.
+"""
+import re
+from dataclasses import dataclass
+from typing import Optional
+
+from .algorithms import classify_host_key, classify_kex
+from .known_hosts import known_host_key_types
+
+# Full-line patterns, named after what they show.
+PATTERNS = {
+    "banner": r"debug1: Remote protocol version (?P<proto>\S+), remote software version (?P<software>.*)",
+    "kex": r"debug1: kex: algorithm: (?P<alg>.*)",
+    "host_key_alg": r"debug1: kex: host key algorithm: (?P<alg>.*)",
+    "server_host_key": r"debug1: Server host key: .*",
+    "newkeys_sent": r"debug1: SSH2_MSG_NEWKEYS sent",
+    "newkeys_received": r"debug1: SSH2_MSG_NEWKEYS received",
+    "host_key_verified": r"debug1: Host '.*' is known and matches the .* host (key|certificate)\.",
+    "host_key_changed": r"@\s+WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!\s+@",
+    "host_key_unknown_strict": r"No .* host key is known for .* and you have requested strict checking\.",
+    "host_key_verification_failed": r"Host key verification failed\.",
+    "host_key_added": r"Warning: Permanently added .* to the list of known hosts\.",
+    "known_hosts_parse_error": r"debug1: .*: parse error in hostkeys file",
+    "pq_warning": r"\*\* WARNING: connection is not using a post-quantum key exchange algorithm\.",
+    "unable_to_negotiate": r"Unable to negotiate with .*",
+    "connect_failed": r"ssh: (connect to host .* port \d+: .*|Could not resolve hostname .*)",
+    "auth_denied": r".*: Permission denied \(.*\)\.",
+    "none_auth_accepted": r'Authenticated to .* using "none"\.',
+}
+_RX = {name: re.compile(p) for name, p in PATTERNS.items()}
+
+NO_MATCH = "(no match)"
+
+
+@dataclass(frozen=True)
+class RunInfo:
+    """Facts the runner knows; not taken from the log."""
+    target: str
+    profile: str
+    mode: str  # "profile" or "observe"
+    resolved_ip: Optional[str]
+    exit_code: int
+    timed_out: bool
+
+
+class Log:
+    def __init__(self, text: str):
+        self.lines = text.splitlines()
+
+    def all(self, name):
+        rx = _RX[name]
+        return [(i, line, m) for i, line in enumerate(self.lines, 1)
+                if (m := rx.fullmatch(line))]
+
+    def first(self, name):
+        hits = self.all(name)
+        return hits[0] if hits else None
+
+
+def parse_ssh_g(text: str) -> dict:
+    """`ssh -G` output: keys lower-cased (case differs between versions),
+    values unchanged, first occurrence wins."""
+    config = {}
+    for line in text.splitlines():
+        key, _, value = line.partition(" ")
+        if key:
+            config.setdefault(key.lower(), value)
+    return config
+
+
+def _ev(hit):
+    line_no, text, _ = hit
+    return {"line": line_no, "text": text}
+
+
+def build_report(run: RunInfo, ssh_v: str, ssh_g: str, log: str, known_hosts: str) -> dict:
+    g = parse_ssh_g(ssh_g)
+    lg = Log(log)
+    evidence = {}
+    missing = []
+
+    def add(field, hits):
+        if hits:
+            evidence.setdefault(field, []).extend(_ev(h) for h in hits)
+
+    # Server banner.
+    banner = None
+    if hit := lg.first("banner"):
+        banner = hit[2]["software"]
+        add("server.banner", [hit])
+
+    # Key exchange.
+    kex_alg = None
+    if hit := lg.first("kex"):
+        add("kex.algorithm", [hit])
+        if hit[2]["alg"] != NO_MATCH:
+            kex_alg = hit[2]["alg"]
+    else:
+        missing.append({"field": "kex.algorithm", "reason": "no key exchange started"})
+
+    sent, received = lg.first("newkeys_sent"), lg.first("newkeys_received")
+    completed = bool(sent and received)
+    if completed:
+        add("kex.completed", [sent, received])
+
+    # Host key.
+    host_key_alg = None
+    if hit := lg.first("host_key_alg"):
+        host_key_alg = hit[2]["alg"]
+        add("host_key.algorithm", [hit])
+    else:
+        missing.append({"field": "host_key.algorithm",
+                        "reason": "key exchange did not reach host key selection"})
+
+    trust = _trust(run, lg, add, missing)
+
+    # Termination.
+    termination = _termination(run, lg, add)
+
+    port = int(g.get("port", "22"))
+    kh_host = g.get("hostkeyalias") or g.get("hostname") or run.target
+    kh_types = known_host_key_types(known_hosts, kh_host, port)
+
+    return {
+        "target": {"host": run.target, "port": port, "resolved_ip": run.resolved_ip},
+        "client": {
+            "version": ssh_v.strip().split(",")[0].strip() or None,
+            "profile": run.profile,
+            "mode": run.mode,
+            "effective_kexalgorithms": g["kexalgorithms"].split(",") if "kexalgorithms" in g else [],
+            "strict_host_key_checking": g.get("stricthostkeychecking"),
+            "known_hosts_state": {"entry_present": bool(kh_types), "types": kh_types},
+            "proxy": "proxy_detected" if ("proxyjump" in g or "proxycommand" in g) else "none",
+        },
+        "server": {"banner": banner},
+        "kex": {"algorithm": kex_alg, "pq_class": classify_kex(kex_alg), "completed": completed},
+        "host_key": {"algorithm": host_key_alg, "pq_class": classify_host_key(host_key_alg),
+                     "trust": trust},
+        "user_auth": "not_evaluated",
+        "events": _events(run, lg),
+        "termination": termination,
+        "evidence": evidence,
+        "missing_evidence": missing,
+    }
+
+
+def _trust(run, lg, add, missing):
+    if not lg.first("server_host_key"):
+        missing.append({"field": "host_key.trust", "reason": "no host key received"})
+        return None
+    if run.mode == "observe":
+        # All trust sources isolated; any key is accepted into a fresh temp file.
+        add("host_key.trust", lg.all("host_key_added"))
+        return "not_verified_observe_mode"
+    if hit := lg.first("host_key_verified"):
+        add("host_key.trust", [hit])
+        return "verified"
+    if hit := lg.first("host_key_changed"):
+        add("host_key.trust", [hit] + lg.all("host_key_verification_failed"))
+        return "changed"
+    if failed := lg.all("host_key_verification_failed"):
+        # A rejection may come without a reason line (BatchMode with
+        # StrictHostKeyChecking=ask). Unknown = no matching key was found.
+        add("host_key.trust", lg.all("host_key_unknown_strict") + failed
+            + lg.all("known_hosts_parse_error"))
+        return "unknown"
+    if added := lg.all("host_key_added"):
+        # accept-new in the profile: key was not known before this run.
+        add("host_key.trust", added)
+        return "unknown"
+    missing.append({"field": "host_key.trust", "reason": "no host key verification result"})
+    return None
+
+
+def _termination(run, lg, add):
+    if run.timed_out:
+        return {"reason": "timeout", "source": "runner", "ssh_exit": run.exit_code}
+    for name, reason in (
+        ("unable_to_negotiate", "no_kex_match"),
+        ("connect_failed", "connect_failed"),
+        ("host_key_verification_failed", "host_key_rejected"),
+        ("auth_denied", "auth_denied"),
+    ):
+        if hit := lg.first(name):
+            add("termination.reason", [hit])
+            return {"reason": reason, "source": "log"}
+    return {"reason": "unknown", "source": "log"}
+
+
+def _events(run, lg):
+    """Observed events, each once, in log order."""
+    found = []
+    for i, line in enumerate(lg.lines, 1):
+        name = None
+        if m := _RX["kex"].fullmatch(line):
+            name = "kex_no_match" if m["alg"] == NO_MATCH else "kex_selected"
+        elif _RX["host_key_verified"].fullmatch(line):
+            name = "host_key_verified"
+        elif _RX["host_key_added"].fullmatch(line):
+            name = "host_key_added_observe" if run.mode == "observe" else "host_key_added"
+        elif _RX["host_key_verification_failed"].fullmatch(line):
+            name = "host_key_rejected"
+        elif _RX["newkeys_sent"].fullmatch(line):
+            name = "newkeys_sent"
+        elif _RX["newkeys_received"].fullmatch(line):
+            name = "newkeys_received"
+        elif _RX["pq_warning"].fullmatch(line):
+            name = "client_pq_warning"
+        elif _RX["none_auth_accepted"].fullmatch(line):
+            name = "none_auth_accepted"
+        if name and name not in found:
+            found.append(name)
+    return found

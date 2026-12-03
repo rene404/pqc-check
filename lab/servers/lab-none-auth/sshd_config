@@ -1,0 +1,16 @@
+# sshd_config for lab-none-auth (lab only, synthetic keys from the lab-state volume)
+Port 22
+HostKey /state/hostkeys/lab-none-auth/ssh_host_ed25519_key
+HostKey /state/hostkeys/lab-none-auth/ssh_host_ecdsa_key
+HostKey /state/hostkeys/lab-none-auth/ssh_host_rsa_key
+PidFile none
+LogLevel VERBOSE
+AllowUsers labuser
+AuthorizedKeysFile /state/client/authorized_keys
+KbdInteractiveAuthentication no
+# Accepts the "none" method: auth2-none.c calls auth_password(ssh, "") when
+# PermitEmptyPasswords and PasswordAuthentication are both set, and
+# auth-passwd.c accepts it for an account whose shadow password is empty.
+PasswordAuthentication yes
+PermitEmptyPasswords yes
+PubkeyAuthentication no

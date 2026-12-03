@@ -1,0 +1,6 @@
+# Client profile "changed-strict": a different ed25519 key is recorded for
+# lab-hybrid, strict checking.
+Host *
+    User labuser
+    UserKnownHostsFile /state/known_hosts/changed
+    StrictHostKeyChecking yes

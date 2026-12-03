@@ -1,0 +1,5 @@
+# Client profile "pq-only": only hybrid post-quantum key exchange allowed.
+Host *
+    User labuser
+    UserKnownHostsFile /state/known_hosts/all
+    KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512

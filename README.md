@@ -57,13 +57,14 @@ pqc-check ssh [-F config] [-o Option=value ...] [-p port] [--profile NAME]
 | `--profile NAME` | Label for the profile in the report (default `default`). |
 | `--mode profile` | Default. Host key trust as configured (copy of your known_hosts). |
 | `--mode observe` | All trust sources isolated; any host key is accepted into a fresh temporary file and reported as `not_verified_observe_mode`. Use it to see the negotiation with hosts you have not verified yet. |
-| `--timeout`, `--connect-timeout` | Time limit for the whole run, including `ssh -G` (default 15 s); ssh `ConnectTimeout` (default 5). |
+| `--timeout`, `--connect-timeout` | Time limit for the whole run, including `ssh -G` (default 15 s); ssh `ConnectTimeout` (default 5). If less than `ConnectTimeout` + 1 s is left for the connection, the run stops with an error instead of reporting a timeout. |
 | `--ssh PATH` | Measure another ssh binary (default: `ssh` in `PATH`). |
 | `--json` | Print the full JSON report instead of the table. |
 | `--raw-dir DIR` | Write raw `ssh -G` / `ssh -vv` output, arguments and `report.json` to a new directory (never overwritten). |
 
-Exit codes: `0` measurement done (whatever its result), `1` ssh not found or
-`ssh -G` failed, `2` invalid arguments or `--raw-dir` exists.
+Exit codes: `0` measurement done (whatever its result), `1` ssh not found,
+`ssh -V`/`ssh -G` failed or too slow, or writing `--raw-dir` failed (the
+partial files are removed), `2` invalid arguments or `--raw-dir` exists.
 
 ## Example
 

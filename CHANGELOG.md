@@ -10,6 +10,14 @@
   `ssh://` URIs); known_hosts lookups still use the HostName from `ssh -G`.
 - `--raw-dir`: removed again if the run fails; the report no longer points to
   it if writing the raw data fails.
+- `ssh -V` running into the time limit is reported as an error instead of a
+  traceback.
+- If `ssh -G` (e.g. a slow `Match exec`) leaves less than `ConnectTimeout`
+  + 1 s, the run stops with an error instead of blaming the server with a
+  `timeout`.
+- Recognises the version string of Win32-OpenSSH (`OpenSSH_for_Windows_…`).
+- `--raw-dir`: parent directories created for the run and partially written
+  files are removed again on failure.
 - Lab: `make_expected.py` fails on missing run directories;
   `mux-experiment.sh` waits for sshd and checks the master connection.
 

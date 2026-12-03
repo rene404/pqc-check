@@ -33,7 +33,8 @@ KNOWN_HOSTS_COMMAND_SINCE = (8, 5)      # KnownHostsCommand
 
 def openssh_version(ssh_v: str) -> Optional[tuple]:
     """(major, minor) from `ssh -V`, None if it is not OpenSSH."""
-    m = re.search(r"OpenSSH_(\d+)\.(\d+)", ssh_v)
+    # Win32-OpenSSH prints "OpenSSH_for_Windows_8.1p1, LibreSSL ...".
+    m = re.search(r"OpenSSH_(?:for_Windows_)?(\d+)\.(\d+)", ssh_v)
     return (int(m[1]), int(m[2])) if m else None
 
 
@@ -159,7 +160,10 @@ def measure(target: str, profile_args: List[str], profile_name: str, mode: str =
     if shutil.which(ssh) is None:
         raise MeasurementError(f"ssh client not found: {ssh}")
     deadline = Deadline(timeout)
-    ssh_v = _run([ssh, "-V"], timeout=deadline.remaining())
+    try:
+        ssh_v = _run([ssh, "-V"], timeout=deadline.remaining())
+    except subprocess.TimeoutExpired:
+        raise MeasurementError(f"ssh -V did not finish within {timeout}s") from None
     ssh_v_text = ssh_v.stderr or ssh_v.stdout
     version = openssh_version(ssh_v_text)
 
@@ -195,7 +199,14 @@ def measure(target: str, profile_args: List[str], profile_name: str, mode: str =
         log, exit_code, timed_out = "", None, False
         if not proxy:
             try:
-                r = _run([ssh, "-vv", *args], timeout=deadline.remaining())
+                # The connection needs at least ConnectTimeout; if ssh -G (Match
+                # exec) used up the limit, a timeout would wrongly blame the server.
+                left = deadline.remaining()
+                if left < connect_timeout + 1:
+                    raise MeasurementError(
+                        f"only {left:.1f}s of the {timeout}s time limit left for the "
+                        f"connection after ssh -G (slow Match exec?); raise --timeout")
+                r = _run([ssh, "-vv", *args], timeout=left)
                 log, exit_code = r.stderr, r.returncode
             except subprocess.TimeoutExpired as e:
                 err = e.stderr or ""

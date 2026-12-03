@@ -107,5 +107,5 @@ debug1: pledge: network
 debug1: pledge: fork
 debug1: client_input_global_request: rtype hostkeys-00@openssh.com want_reply 0
 Transferred: sent 3012, received 4940 bytes, in 9.9 seconds
-Bytes per second: sent 303.9, received 498.4
+Bytes per second: sent 303.8, received 498.3
 debug1: Exit status 0

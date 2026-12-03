@@ -148,7 +148,7 @@ of a post-quantum and a classical scheme, as used by OpenSSH.
 ## Lab and tests
 
 `lab/` contains a Docker lab with pinned, checksum-verified OpenSSH builds,
-eleven scenarios, the raw logs per client version and the approved expected
+13 scenarios, the raw logs per client version and the approved expected
 reports that serve as test fixtures. See [lab/README.md](lab/README.md).
 
 ```bash

@@ -1,11 +1,11 @@
-Connection from 172.30.0.6 port 42168 on 172.30.0.5 port 22 rdomain ""
+Connection from 172.30.0.6 port 44992 on 172.30.0.5 port 22 rdomain ""
 Accepted key ED25519 SHA256:e+L38wCD4NmWIUY7PYwTEeQKSA2tzCJIs4Is4K8wAu4 found at /state/client/authorized_keys:1
-Postponed publickey for labuser from 172.30.0.6 port 42168 ssh2 [preauth]
+Postponed publickey for labuser from 172.30.0.6 port 44992 ssh2 [preauth]
 Accepted key ED25519 SHA256:e+L38wCD4NmWIUY7PYwTEeQKSA2tzCJIs4Is4K8wAu4 found at /state/client/authorized_keys:1
-Accepted publickey for labuser from 172.30.0.6 port 42168 ssh2: ED25519 SHA256:e+L38wCD4NmWIUY7PYwTEeQKSA2tzCJIs4Is4K8wAu4
-User child is on pid 20
-Connection from 172.30.0.6 port 42176 on 172.30.0.5 port 22 rdomain ""
-Connection closed by authenticating user labuser 172.30.0.6 port 42176 [preauth]
+Accepted publickey for labuser from 172.30.0.6 port 44992 ssh2: ED25519 SHA256:e+L38wCD4NmWIUY7PYwTEeQKSA2tzCJIs4Is4K8wAu4
+User child is on pid 21
+Connection from 172.30.0.6 port 42566 on 172.30.0.5 port 22 rdomain ""
+Connection closed by authenticating user labuser 172.30.0.6 port 42566 [preauth]
 srclimit_penalise: ipv4: new 172.30.0.6/32 deferred penalty of 1.000 seconds for penalty: connections without attempting authentication
-Received disconnect from 172.30.0.6 port 42168:11: disconnected by user
-Disconnected from user labuser 172.30.0.6 port 42168
+Received disconnect from 172.30.0.6 port 44992:11: disconnected by user
+Disconnected from user labuser 172.30.0.6 port 44992

@@ -1,8 +1,9 @@
 # pqc-check – Plan v0.1 (nur SSH)
 
 Stand: 2026-12-03. Status: Labor steht (Server 10.6p2, Clients 10.6p2 und
-9.9p2), je elf Läufe mit Rohlogs in `lab/runs/client-<version>/`,
-Erwartungen manuell geprüft, 22 erwartete Berichte freigegeben
+9.9p2), 13 Szenarien (12/13 nur 10.6p2) mit Rohlogs in
+`lab/runs/client-<version>/`, Erwartungen manuell geprüft, 24 erwartete
+Berichte freigegeben
 (`lab/expected/`), Parser und CLI (`pqc_check/`) bestehen alle Fixtures und
 den End-to-End-Lauf im Labor (beide Client-Versionen). Offen bis v0.1:
 Release-Vorbereitung (Artikel).
@@ -118,6 +119,8 @@ Der Host-Client ist nur ein zusätzlicher Nutzungsmodus, kein Testgegenstand.
 | 9 | `lab-hybrid` | bestehende ControlMaster-Verbindung | trotzdem neuer KEX im Log |
 | 10 | `lab-none-auth` (akzeptiert `none`) | `default` | Ereignis `none_auth_accepted`, `termination.reason = timeout` |
 | 11 | `lab-hybrid` | `mldsa-known` (nur ML-DSA-Host-Key bekannt) | Client 10.6p2: Host-Key-Algorithmus `ssh-mldsa44-ed25519`, completed; Client 9.9p2: kennt den Typ nicht, `host_key_rejected` |
+| 12 | `lab-hybrid` | `mldsa-preferred` (`HostKeyAlgorithms ^ssh-mldsa44-ed25519`, alle Keys bekannt), nur Client 10.6p2 | `ssh-mldsa44-ed25519`, completed |
+| 13 | `lab-hybrid` | wie 12, aber nur Ed25519-Key bekannt, nur Client 10.6p2 | `ssh-mldsa44-ed25519` ausgewählt, `trust = changed`, `host_key_rejected` (Fehlalarm, s. Erkenntnisse) |
 
 Alle Labor-Server haben Host-Keys aller Typen, die `ssh-keygen -A` in 10.6
 erzeugt (ed25519, ecdsa, rsa, mldsa44-ed25519).
@@ -127,7 +130,7 @@ Parser zusätzlich mit Log-Fixtures mehrerer OpenSSH-Versionen testen
 
 ## Nächster Meilenstein
 
-**Elf reproduzierbare Messläufe mit Rohlogs und dokumentierten Erwartungen.**
+**Reproduzierbare Messläufe mit Rohlogs und dokumentierten Erwartungen.**
 
 1. Gepinnte Client-/Server-Container und die Szenarien aufsetzen.
 2. Pro Lauf Rohlog, Versionen, Argumente und `ssh -G`-Ausgabe ablegen.
@@ -169,6 +172,16 @@ Parser zusätzlich mit Log-Fixtures mehrerer OpenSSH-Versionen testen
   `KnownHostsCommand` läuft im Modus `profile` wie konfiguriert. pqc-check
   schreibt selbst keine Dateien, filtert die Konfiguration aber nicht; steht
   im README.
+
+- **ML-DSA mit `^` bevorzugen kann einen falschen MITM-Alarm auslösen:**
+  Umsortieren nach known_hosts nur, wenn `HostKeyAlgorithms` nicht gesetzt ist
+  oder mit `+`/`-` beginnt (sshconnect2.c:238–241). Mit `^` wird ML-DSA
+  ausgehandelt; kennt known_hosts nur den Ed25519-Key, meldet ssh
+  `HOST_CHANGED` (hostfile.c:343). Hypothese vor der Messung war falsch
+  (Szenario 13).
+- **Multiplexing:** Eine Sitzung über einen bestehenden Master macht keinen
+  eigenen Schlüsselaustausch (Experiment `lab/scripts/mux-experiment.sh`,
+  beide Clients).
 
 ## Umsetzung
 

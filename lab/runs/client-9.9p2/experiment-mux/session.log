@@ -1,0 +1,9 @@
+OpenSSH_9.9p2, OpenSSL 3.5.9 29 Sep 2026
+debug1: Reading configuration data /lab/profiles/controlmaster/ssh_config
+debug1: /lab/profiles/controlmaster/ssh_config line 3: Applying options for *
+debug1: Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
+debug1: auto-mux: Trying existing master at '/tmp/pqc-lab-cm-f2884470594844a6b3d7b436042ed4b07d11a419'
+debug2: fd 3 setting O_NONBLOCK
+debug2: mux_client_hello_exchange: master version 4
+debug1: mux_client_request_session: master session id: 2
+debug2: Received exit status from master 0

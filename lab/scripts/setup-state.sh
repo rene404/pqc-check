@@ -40,6 +40,7 @@ done
 : > "$STATE/known_hosts/empty"
 kh_line lab-hybrid "$STATE/decoy/ssh_host_ed25519_key.pub" > "$STATE/known_hosts/changed"
 kh_line lab-hybrid "$STATE/hostkeys/lab-hybrid/ssh_host_mldsa44_ed25519_key.pub" > "$STATE/known_hosts/mldsa-only"
+kh_line lab-hybrid "$STATE/hostkeys/lab-hybrid/ssh_host_ed25519_key.pub" > "$STATE/known_hosts/ed25519-only"
 chmod 644 "$STATE"/known_hosts/*
 
 echo "lab state ready"

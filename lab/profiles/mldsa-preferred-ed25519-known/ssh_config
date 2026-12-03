@@ -1,0 +1,6 @@
+# Client profile "mldsa-preferred-ed25519-known": ML-DSA preferred, but only
+# lab-hybrid's Ed25519 key is known.
+Host *
+    User labuser
+    UserKnownHostsFile /state/known_hosts/ed25519-only
+    HostKeyAlgorithms ^ssh-mldsa44-ed25519

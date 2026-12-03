@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 – 2026-12-03
 
 - Works with OpenSSH clients older than 8.7: `ForkAfterAuthentication` (8.7)
   and `KnownHostsCommand` (8.5) are only passed to clients that know them

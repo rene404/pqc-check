@@ -4,7 +4,7 @@
 connection *actually negotiates* with your real OpenSSH client and its
 effective configuration – and records the log lines that prove it.
 
-Status: v0.1.0, SSH only. Scope and decisions: [PLAN.md](PLAN.md).
+Status: v0.1.1, SSH only. Scope and decisions: [PLAN.md](PLAN.md).
 
 ## Why
 

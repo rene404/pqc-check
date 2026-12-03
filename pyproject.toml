@@ -9,6 +9,9 @@ description = "Shows which cryptography an SSH connection actually negotiates wi
 requires-python = ">=3.10"
 dependencies = []
 
+[project.scripts]
+pqc-check = "pqc_check.cli:main"
+
 [tool.setuptools]
 packages = ["pqc_check"]
 

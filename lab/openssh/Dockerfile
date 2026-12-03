@@ -26,7 +26,7 @@ RUN ./configure --prefix=/usr/local --sysconfdir=/etc/ssh \
 FROM ${BASE_IMAGE}
 ARG OPENSSH_VERSION=10.6p2
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libssl3t64 zlib1g coreutils procps \
+ && apt-get install -y --no-install-recommends libssl3t64 zlib1g coreutils procps python3 \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --system --home-dir /var/empty --shell /usr/sbin/nologin sshd \
  && mkdir -p /var/empty && chmod 755 /var/empty \

@@ -3,8 +3,9 @@
 Stand: 2026-12-03. Status: Labor steht (Server 10.6p2, Clients 10.6p2 und
 9.9p2), je elf Läufe mit Rohlogs in `lab/runs/client-<version>/`,
 Erwartungen manuell geprüft, 22 erwartete Berichte freigegeben
-(`lab/expected/`), Parser (`pqc_check/`) besteht alle Fixtures. Nächster
-Schritt: CLI (Messung, temporäre known_hosts-Kopie, JSON + Tabelle).
+(`lab/expected/`), Parser und CLI (`pqc_check/`) bestehen alle Fixtures und
+den End-to-End-Lauf im Labor (beide Client-Versionen). Offen bis v0.1:
+Release-Vorbereitung (README-Feinschliff, Artikel, Klausel klären).
 
 ## Zweck
 

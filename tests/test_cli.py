@@ -1,0 +1,135 @@
+"""CLI and measurement without Docker: a fake `ssh` replays lab raw data."""
+import io
+import json
+import os
+import stat
+import sys
+import tempfile
+import textwrap
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+from pqc_check import cli
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE = ROOT / "lab" / "runs" / "client-10.6p2" / "01-hybrid-default"
+EXPECTED = ROOT / "lab" / "expected" / "client-10.6p2" / "01-hybrid-default.json"
+
+# Replays FIXTURE. Records its arguments, and on -vv appends a line to the
+# UserKnownHostsFile it was given (to prove writes only reach the temp copy).
+FAKE_SSH = textwrap.dedent(f"""\
+    #!{sys.executable}
+    import os, sys, time
+    from pathlib import Path
+    fx = Path(os.environ["FAKE_FIXTURE"])
+    args = sys.argv[1:]
+    with open(os.environ["FAKE_ARGLOG"], "a") as f:
+        f.write(repr(args) + "\\n")
+    if args == ["-V"]:
+        sys.stderr.write((fx / "ssh-V.txt").read_text()); sys.exit(0)
+    if args[0] == "-G":
+        kh = next((a.split("=", 1)[1] for a in args if a.startswith("UserKnownHostsFile=")),
+                  os.environ["FAKE_PROFILE_KH"])
+        out = (fx / "ssh-G.txt").read_text().replace("<tmp-known-hosts>", kh)
+        sys.stdout.write(out + os.environ.get("FAKE_EXTRA_G", "")); sys.exit(0)
+    if args[0] == "-vv":
+        kh = next(a.split("=", 1)[1] for a in args if a.startswith("UserKnownHostsFile="))
+        with open(kh, "a") as f:
+            f.write("written-by-ssh ssh-ed25519 AAAA\\n")
+        sys.stderr.write((fx / "ssh-vv.log").read_text().replace("<tmp-known-hosts>", kh))
+        sys.stderr.flush()
+        time.sleep(float(os.environ.get("FAKE_SLEEP", "0")))
+        sys.exit(255)
+    sys.exit(2)
+""")
+
+
+class CliTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        d = Path(self.tmp.name)
+        self.ssh = d / "ssh"
+        self.ssh.write_text(FAKE_SSH)
+        self.ssh.chmod(self.ssh.stat().st_mode | stat.S_IXUSR)
+        self.user_kh = d / "user_known_hosts"
+        self.user_kh.write_text((FIXTURE / "known_hosts.before").read_text())
+        self.arglog = d / "args.log"
+        self.env = {"FAKE_FIXTURE": str(FIXTURE), "FAKE_ARGLOG": str(self.arglog),
+                    "FAKE_PROFILE_KH": str(self.user_kh)}
+        os.environ.update(self.env)
+
+    def tearDown(self):
+        for k in self.env:
+            os.environ.pop(k, None)
+        for k in ("FAKE_SLEEP", "FAKE_EXTRA_G"):
+            os.environ.pop(k, None)
+        self.tmp.cleanup()
+
+    def run_cli(self, *extra):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            rc = cli.main(["ssh", "--ssh", str(self.ssh), "--json", *extra, "lab-hybrid"])
+        return rc, (json.loads(out.getvalue()) if rc == 0 else None)
+
+    def calls(self):
+        return [eval(l) for l in self.arglog.read_text().splitlines()]
+
+    def test_report_matches_fixture(self):
+        rc, r = self.run_cli()
+        self.assertEqual(rc, 0)
+        want = json.loads(EXPECTED.read_text())
+        for key in ("kex", "host_key", "events", "termination", "missing_evidence", "user_auth"):
+            self.assertEqual(r[key], want[key], key)
+        self.assertEqual(r["client"]["known_hosts_state"], want["client"]["known_hosts_state"])
+        self.assertEqual(r["target"]["resolved_ip"], want["target"]["resolved_ip"])
+        self.assertEqual(r["measurement"]["known_hosts_sources"], [str(self.user_kh)])
+
+    def test_user_known_hosts_never_written(self):
+        before = self.user_kh.read_bytes()
+        self.run_cli()
+        self.assertEqual(self.user_kh.read_bytes(), before)
+
+    def test_identical_args_measurement_options_first(self):
+        self.run_cli("-o", "KexAlgorithms=curve25519-sha256")
+        calls = self.calls()
+        g = next(c for c in calls if c[0] == "-G" and any(a.startswith("UserKnownHostsFile=") for a in c))
+        vv = next(c for c in calls if c[0] == "-vv")
+        self.assertEqual(g[1:], vv[1:])
+        self.assertLess(vv.index("ControlPath=none"), vv.index("KexAlgorithms=curve25519-sha256"))
+        self.assertEqual(vv[-1], "lab-hybrid")
+
+    def test_observe_mode_isolates_trust_sources(self):
+        rc, r = self.run_cli("--mode", "observe")
+        vv = next(c for c in self.calls() if c[0] == "-vv")
+        for opt in ("GlobalKnownHostsFile=/dev/null", "KnownHostsCommand=none",
+                    "VerifyHostKeyDNS=no", "StrictHostKeyChecking=accept-new"):
+            self.assertIn(opt, vv)
+        self.assertEqual(r["measurement"]["known_hosts_sources"], [])
+
+    def test_timeout_keeps_partial_log(self):
+        os.environ["FAKE_SLEEP"] = "5"
+        rc, r = self.run_cli("--timeout", "1")
+        self.assertEqual(r["termination"], {"reason": "timeout", "source": "runner", "ssh_exit": None})
+        self.assertEqual(r["kex"]["algorithm"], "mlkem768x25519-sha256")
+
+    def test_proxy_not_measured(self):
+        os.environ["FAKE_EXTRA_G"] = "proxyjump jump.example\n"
+        rc, r = self.run_cli()
+        self.assertEqual(r["client"]["proxy"], "proxy_detected")
+        self.assertEqual(r["termination"]["reason"], "not_measured")
+        self.assertFalse(any(c[0] == "-vv" for c in self.calls()))
+
+    def test_raw_dir_written_and_not_overwritten(self):
+        raw = Path(self.tmp.name) / "raw"
+        rc, _ = self.run_cli("--raw-dir", str(raw))
+        self.assertEqual(rc, 0)
+        self.assertTrue((raw / "ssh-vv.log").is_file())
+        self.assertNotIn(self.tmp.name + "/tmp", (raw / "args.txt").read_text())
+        self.assertIn("<tmp-known-hosts>", (raw / "args.txt").read_text())
+        rc, _ = self.run_cli("--raw-dir", str(raw))
+        self.assertEqual(rc, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

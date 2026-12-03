@@ -27,14 +27,31 @@ def full_report(m: Measurement, raw_dir) -> dict:
 
 
 def save_raw(m: Measurement, report: dict, raw_dir: Path) -> None:
-    (raw_dir / "args.txt").write_text("\n".join(m.args) + "\n")
-    (raw_dir / "ssh-V.txt").write_text(m.ssh_v)
-    (raw_dir / "ssh-G.txt").write_text(m.ssh_g)
-    (raw_dir / "ssh-G.stderr").write_text(m.ssh_g_stderr)
-    (raw_dir / "ssh-vv.log").write_text(m.log)
-    (raw_dir / "known_hosts.before").write_text(m.known_hosts_before)
-    (raw_dir / "known_hosts.after").write_text(m.known_hosts_after)
-    (raw_dir / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+    """Write all raw files or none: on an error the files written so far are
+    removed again and the error is raised."""
+    files = {
+        "args.txt": "\n".join(m.args) + "\n",
+        "ssh-V.txt": m.ssh_v,
+        "ssh-G.txt": m.ssh_g,
+        "ssh-G.stderr": m.ssh_g_stderr,
+        "ssh-vv.log": m.log,
+        "known_hosts.before": m.known_hosts_before,
+        "known_hosts.after": m.known_hosts_after,
+        "report.json": json.dumps(report, indent=2) + "\n",
+    }
+    written = []
+    try:
+        for name, content in files.items():
+            path = raw_dir / name
+            written.append(path)
+            path.write_text(content)
+    except OSError:
+        for path in written:
+            try:
+                path.unlink()
+            except OSError:
+                pass
+        raise
 
 
 def _v(value):
@@ -97,13 +114,28 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-def _remove_if_empty(raw_dir) -> None:
-    """A raw dir created for a run that produced nothing is removed again."""
-    if raw_dir:
+def _create_raw_dir(raw_dir: Path) -> list:
+    """Create raw_dir (and missing parents); return the created directories,
+    deepest first, so they can be removed again."""
+    created, p = [], raw_dir
+    while not p.exists() and p != p.parent:
+        created.append(p)
+        p = p.parent
+    try:
+        raw_dir.mkdir(parents=True, exist_ok=False)
+    except OSError:
+        _remove_created(created[1:])  # parents made before the failure
+        raise
+    return created
+
+
+def _remove_created(created: list) -> None:
+    """Remove directories this run created, deepest first, if they are empty."""
+    for d in created:
         try:
-            raw_dir.rmdir()  # only succeeds if empty
+            d.rmdir()  # only succeeds if empty
         except OSError:
-            pass
+            return
 
 
 def main(argv=None) -> int:
@@ -115,10 +147,11 @@ def main(argv=None) -> int:
         profile_args += ["-o", opt]
     if args.port:
         profile_args += ["-p", args.port]
+    created = []
     if args.raw_dir:
         # Created before measuring, so a bad path fails early and no result is lost.
         try:
-            args.raw_dir.mkdir(parents=True, exist_ok=False)
+            created = _create_raw_dir(args.raw_dir)
         except FileExistsError:
             print(f"pqc-check: raw dir exists, not overwriting: {args.raw_dir}", file=sys.stderr)
             return 2
@@ -130,10 +163,10 @@ def main(argv=None) -> int:
                     args.timeout, args.connect_timeout, args.ssh)
     except MeasurementError as e:
         print(f"pqc-check: {e}", file=sys.stderr)
-        _remove_if_empty(args.raw_dir)
+        _remove_created(created)
         return 1
     except BaseException:
-        _remove_if_empty(args.raw_dir)
+        _remove_created(created)
         raise
     report = full_report(m, args.raw_dir)
     rc = 0
@@ -142,6 +175,7 @@ def main(argv=None) -> int:
             save_raw(m, report, args.raw_dir)
         except OSError as e:
             print(f"pqc-check: writing raw data failed: {e}", file=sys.stderr)
+            _remove_created(created)
             report["raw"] = {"dir": None, "error": f"writing raw data failed: {e}"}
             rc = 1
     sys.stdout.write(json.dumps(report, indent=2) + "\n" if args.json else render_table(report))

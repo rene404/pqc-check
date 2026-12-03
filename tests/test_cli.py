@@ -27,6 +27,7 @@ FAKE_SSH = textwrap.dedent(f"""\
     with open(os.environ["FAKE_ARGLOG"], "a") as f:
         f.write(repr(args) + "\\n")
     if args == ["-V"]:
+        time.sleep(float(os.environ.get("FAKE_V_SLEEP", "0")))
         sys.stderr.write((fx / "ssh-V.txt").read_text()); sys.exit(0)
     if args[0] == "-G":
         time.sleep(float(os.environ.get("FAKE_G_SLEEP", "0")))
@@ -63,7 +64,7 @@ class CliTest(unittest.TestCase):
     def tearDown(self):
         for k in self.env:
             os.environ.pop(k, None)
-        for k in ("FAKE_SLEEP", "FAKE_EXTRA_G", "FAKE_G_SLEEP"):
+        for k in ("FAKE_SLEEP", "FAKE_EXTRA_G", "FAKE_G_SLEEP", "FAKE_V_SLEEP"):
             os.environ.pop(k, None)
         self.tmp.cleanup()
 
@@ -110,7 +111,7 @@ class CliTest(unittest.TestCase):
 
     def test_timeout_keeps_partial_log(self):
         os.environ["FAKE_SLEEP"] = "5"
-        rc, r = self.run_cli("--timeout", "1")
+        rc, r = self.run_cli("--timeout", "3", "--connect-timeout", "1")
         self.assertEqual(r["termination"], {"reason": "timeout", "source": "runner", "ssh_exit": None})
         self.assertEqual(r["kex"]["algorithm"], "mlkem768x25519-sha256")
 
@@ -183,6 +184,55 @@ class CliTest(unittest.TestCase):
             rc = cli.main(["ssh", "--ssh", str(self.ssh), "--timeout", "1", "lab-hybrid"])
         self.assertEqual(rc, 1)
         self.assertLess(__import__("time").monotonic() - start, 2.5)
+
+    def test_ssh_v_timeout(self):
+        os.environ["FAKE_V_SLEEP"] = "5"
+        with redirect_stdout(io.StringIO()):
+            rc = cli.main(["ssh", "--ssh", str(self.ssh), "--timeout", "1", "lab-hybrid"])
+        self.assertEqual(rc, 1)
+
+    def test_too_little_time_left_is_not_reported_as_timeout(self):
+        # ssh -G uses up the limit: the connection must not run and be blamed.
+        os.environ["FAKE_G_SLEEP"] = "0.6"
+        with redirect_stdout(io.StringIO()):
+            rc = cli.main(["ssh", "--ssh", str(self.ssh), "--timeout", "3",
+                           "--connect-timeout", "2", "lab-hybrid"])
+        self.assertEqual(rc, 1)
+        self.assertFalse(any(c[0] == "-vv" for c in self.calls()))
+
+    def test_windows_version_string(self):
+        from pqc_check.measure import openssh_version
+        self.assertEqual(openssh_version("OpenSSH_for_Windows_8.1p1, LibreSSL 3.0.2"), (8, 1))
+        self.assertEqual(openssh_version("OpenSSH_10.6p2, OpenSSL 3.5.0"), (10, 6))
+        self.assertIsNone(openssh_version("Dropbear v2022.83"))
+
+    def test_failed_run_removes_created_parent_dirs(self):
+        os.environ["FAKE_G_SLEEP"] = "5"
+        top = Path(self.tmp.name) / "a"
+        with redirect_stdout(io.StringIO()):
+            rc = cli.main(["ssh", "--ssh", str(self.ssh), "--timeout", "1",
+                           "--raw-dir", str(top / "b" / "raw"), "lab-hybrid"])
+        self.assertEqual(rc, 1)
+        self.assertFalse(top.exists())
+
+    def test_failed_raw_write_removes_partial_files(self):
+        from unittest import mock
+        top = Path(self.tmp.name) / "a"
+        real = Path.write_text
+
+        def failing(path, *a, **kw):
+            if path.name == "ssh-G.txt":
+                raise OSError("disk full")
+            return real(path, *a, **kw)
+
+        with mock.patch.object(Path, "write_text", failing):
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = cli.main(["ssh", "--ssh", str(self.ssh), "--json",
+                               "--raw-dir", str(top / "raw"), "lab-hybrid"])
+        self.assertEqual(rc, 1)
+        self.assertFalse(top.exists())
+        self.assertEqual(json.loads(out.getvalue())["raw"]["dir"], None)
 
     def test_old_client_gets_no_unknown_options(self):
         old = Path(self.tmp.name) / "fx-old"

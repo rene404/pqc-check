@@ -18,6 +18,7 @@ from .known_hosts import known_host_key_types
 
 # Full-line patterns, named after what they show.
 PATTERNS = {
+    "connecting": r"debug1: Connecting to .* \[(?P<ip>[^\]]+)\] port \d+\.",
     "banner": r"debug1: Remote protocol version (?P<proto>\S+), remote software version (?P<software>.*)",
     "kex": r"debug1: kex: algorithm: (?P<alg>.*)",
     "host_key_alg": r"debug1: kex: host key algorithm: (?P<alg>.*)",
@@ -48,7 +49,7 @@ class RunInfo:
     profile: str
     mode: str  # "profile" or "observe"
     resolved_ip: Optional[str]
-    exit_code: int
+    exit_code: Optional[int]  # None if ssh was not run or was killed
     timed_out: bool
 
 
@@ -64,6 +65,12 @@ class Log:
     def first(self, name):
         hits = self.all(name)
         return hits[0] if hits else None
+
+
+def connected_address(log: str) -> Optional[str]:
+    """Address ssh actually connected to (first `Connecting to` line)."""
+    hit = Log(log).first("connecting")
+    return hit[2]["ip"] if hit else None
 
 
 def parse_ssh_g(text: str) -> dict:

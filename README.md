@@ -32,6 +32,10 @@ configuration and its known_hosts. Details: [lab/README.md](lab/README.md).
 ## Install
 
 Requires Python 3.10+ and an OpenSSH client. No other dependencies.
+Tested with OpenSSH 9.9p2 and 10.6p2 (lab fixtures) and 8.4p1 (options
+accepted); on clients older than 8.7 / 8.5, the measurement options
+`ForkAfterAuthentication` / `KnownHostsCommand` are left out, because those
+clients have neither option to begin with.
 
 ```bash
 pip install .                 # provides the pqc-check command
@@ -53,7 +57,7 @@ pqc-check ssh [-F config] [-o Option=value ...] [-p port] [--profile NAME]
 | `--profile NAME` | Label for the profile in the report (default `default`). |
 | `--mode profile` | Default. Host key trust as configured (copy of your known_hosts). |
 | `--mode observe` | All trust sources isolated; any host key is accepted into a fresh temporary file and reported as `not_verified_observe_mode`. Use it to see the negotiation with hosts you have not verified yet. |
-| `--timeout`, `--connect-timeout` | Stop the run after S seconds (default 15); ssh `ConnectTimeout` (default 5). |
+| `--timeout`, `--connect-timeout` | Time limit for the whole run, including `ssh -G` (default 15 s); ssh `ConnectTimeout` (default 5). |
 | `--ssh PATH` | Measure another ssh binary (default: `ssh` in `PATH`). |
 | `--json` | Print the full JSON report instead of the table. |
 | `--raw-dir DIR` | Write raw `ssh -G` / `ssh -vv` output, arguments and `report.json` to a new directory (never overwritten). |

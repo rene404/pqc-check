@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Works with OpenSSH clients older than 8.7: `ForkAfterAuthentication` (8.7)
+  and `KnownHostsCommand` (8.5) are only passed to clients that know them
+  (checked with 8.4p1).
+- `--timeout` is one limit for the whole run, including both `ssh -G` calls.
+- `target.host` is the destination as given (an alias stays an alias; also
+  `ssh://` URIs); known_hosts lookups still use the HostName from `ssh -G`.
+- `--raw-dir`: removed again if the run fails; the report no longer points to
+  it if writing the raw data fails.
+- Lab: `make_expected.py` fails on missing run directories;
+  `mux-experiment.sh` waits for sshd and checks the master connection.
+
 ## 0.1.0 – 2026-12-03
 
 First release. SSH only.

@@ -92,6 +92,13 @@ def find(lines, key):
     return [{"line": i, "text": l} for i, l in enumerate(lines, 1) if rx.fullmatch(l)]
 
 
+def scenario_clients(sid):
+    """Client versions a scenario runs on: CLIENTS= in its .env, else all."""
+    env = ROOT / "lab" / "scenarios" / f"{sid}.env"
+    m = re.search(r'^CLIENTS="?([^"\n]*)"?', env.read_text(), re.M)
+    return m[1].split() if m else ["10.6p2", "9.9p2"]
+
+
 def kv(path, sep):
     d = {}
     for l in path.read_text().splitlines():
@@ -228,8 +235,10 @@ def build(v, sid, spec):
 rows = []
 for v in ("10.6p2", "9.9p2"):
     for sid, spec in S.items():
+        if v not in scenario_clients(sid):
+            continue  # scenario limited to other client versions (CLIENTS=)
         if not (RUNS / f"client-{v}" / sid).is_dir():
-            continue  # scenario limited to other client versions
+            sys.exit(f"{v}/{sid}: run directory missing - re-run lab/scripts/run-all.sh")
         rep = build(v, sid, spec)
         p = OUT / f"client-{v}" / f"{sid}.json"
         p.parent.mkdir(parents=True, exist_ok=True)

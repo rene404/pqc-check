@@ -97,6 +97,15 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _remove_if_empty(raw_dir) -> None:
+    """A raw dir created for a run that produced nothing is removed again."""
+    if raw_dir:
+        try:
+            raw_dir.rmdir()  # only succeeds if empty
+        except OSError:
+            pass
+
+
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
     profile_args = []
@@ -121,7 +130,11 @@ def main(argv=None) -> int:
                     args.timeout, args.connect_timeout, args.ssh)
     except MeasurementError as e:
         print(f"pqc-check: {e}", file=sys.stderr)
+        _remove_if_empty(args.raw_dir)
         return 1
+    except BaseException:
+        _remove_if_empty(args.raw_dir)
+        raise
     report = full_report(m, args.raw_dir)
     rc = 0
     if args.raw_dir:
@@ -129,6 +142,7 @@ def main(argv=None) -> int:
             save_raw(m, report, args.raw_dir)
         except OSError as e:
             print(f"pqc-check: writing raw data failed: {e}", file=sys.stderr)
+            report["raw"] = {"dir": None, "error": f"writing raw data failed: {e}"}
             rc = 1
     sys.stdout.write(json.dumps(report, indent=2) + "\n" if args.json else render_table(report))
     return rc

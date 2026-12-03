@@ -46,6 +46,10 @@ KEX class / host key class: **H** = hybrid_pq, **C** = classical, – = not reac
 | 10 | 10.6p2 / 9.9p2 | mlkem… / sntrup… | H | yes | ssh-ed25519 | C | verified | as 01 + none_auth_accepted | timeout (source: runner, exit 124) |
 | 11 | 10.6p2 | mlkem768x25519-sha256 | H | yes | **ssh-mldsa44-ed25519** | **H** | verified | as 01 | auth_denied |
 | 11 | 9.9p2 | sntrup761x25519-sha512 | H | no | ssh-ed25519 | C | unknown | kex_selected, host_key_rejected | host_key_rejected |
+| 12 | 10.6p2 | mlkem768x25519-sha256 | H | yes | ssh-mldsa44-ed25519 | H | verified | as 01 | auth_denied |
+| 13 | 10.6p2 | mlkem768x25519-sha256 | H | no | ssh-mldsa44-ed25519 | H | changed | kex_selected, host_key_rejected | host_key_rejected |
+
+12 and 13 exist for client 10.6p2 only. Status of 12/13: approved by the author (2026-12-03).
 
 Other fields (same pattern in all files): `target` (host, port, resolved IP),
 `client.version/profile/mode`, `client.effective_kexalgorithms` (list from

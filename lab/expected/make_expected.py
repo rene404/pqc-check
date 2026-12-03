@@ -70,6 +70,11 @@ S = {
         events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received"], term="auth_denied",
         by_version={"9.9p2": dict(hk="ssh-ed25519", completed=False, trust="unknown",
             events=["kex_selected", "host_key_rejected"], term="host_key_rejected")}),
+    # 12/13: client 10.6p2 only (9.9p2 does not know ssh-mldsa44-ed25519).
+    "12-hybrid-mldsa-preferred": dict(kex="DEFAULT", hk="ssh-mldsa44-ed25519", completed=True, trust="verified",
+        events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received"], term="auth_denied"),
+    "13-hybrid-mldsa-preferred-ed25519-known": dict(kex="DEFAULT", hk="ssh-mldsa44-ed25519", completed=False, trust="changed",
+        events=["kex_selected", "host_key_rejected"], term="host_key_rejected"),
 }
 DEFAULT_KEX = {"10.6p2": "mlkem768x25519-sha256", "9.9p2": "sntrup761x25519-sha512"}
 EVENT_EVIDENCE = {
@@ -223,6 +228,8 @@ def build(v, sid, spec):
 rows = []
 for v in ("10.6p2", "9.9p2"):
     for sid, spec in S.items():
+        if not (RUNS / f"client-{v}" / sid).is_dir():
+            continue  # scenario limited to other client versions
         rep = build(v, sid, spec)
         p = OUT / f"client-{v}" / f"{sid}.json"
         p.parent.mkdir(parents=True, exist_ok=True)

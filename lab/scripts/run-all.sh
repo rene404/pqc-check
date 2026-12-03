@@ -43,9 +43,13 @@ for f in scenarios/*.env; do
     [ $match = yes ] || continue
   fi
   (
-    TIMEOUT=15 SETUP=
+    TIMEOUT=15 SETUP= CLIENTS=
     # shellcheck disable=SC1090
     source "$f"
+    if [ -n "$CLIENTS" ] && [[ " $CLIENTS " != *" $CLIENT_VERSION "* ]]; then
+      echo "== $id: skipped (only for clients $CLIENTS)"
+      exit 0
+    fi
     echo "== $id: $TARGET / $PROFILE / $MODE"
     setup_log=
     if [ "$SETUP" = controlmaster ]; then

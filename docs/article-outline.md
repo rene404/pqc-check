@@ -35,7 +35,7 @@ eine Ergebnistabelle.
 ## 3. Das Labor (kurz, Vertrauen schaffen)
 
 - Docker, OpenSSH aus dem Quellcode mit geprüfter Prüfsumme; Server 10.6p2,
-  Clients 10.6p2 und 9.9p2; elf Szenarien; Rohlogs im Repo.
+  Clients 10.6p2 und 9.9p2; 13 Szenarien plus ein Multiplexing-Experiment; Rohlogs im Repo.
 - Gemessen wird mit dem echten `ssh -vv`, keine eigene SSH-Implementierung.
 
 ## 4. Befunde (Kern, je ein Absatz + Beleg)
@@ -50,6 +50,8 @@ eine Ergebnistabelle.
 | 4.6 | ML-DSA wird verwendet, wenn known_hosts nur diesen Typ kennt. known_hosts steuert die Algorithmuswahl. | 10.6p2/11; `order_hostkeyalgs()` |
 | 4.7 | Älterer Client und ML-DSA-only known_hosts: Abbruch ohne Begründungszeile (`parse error` nur im Debug-Log). | 9.9p2/11 |
 | 4.8 | Abgelehnter Host-Key: Der Algorithmus steht im Log, verwendet wurde er nie. | 06/07: `kex: algorithm` vorhanden, kein NEWKEYS |
+| 4.9 | ML-DSA mit `HostKeyAlgorithms ^…` bevorzugen: klappt, wenn der ML-DSA-Key bekannt ist – kennt known_hosts nur Ed25519, kommt **„REMOTE HOST IDENTIFICATION HAS CHANGED!“**. Bei `^` sortiert der Client nicht nach known_hosts um. | 10.6p2/12 vs. 13; sshconnect2.c:238–241, hostfile.c:343 |
+| 4.10 | Sitzungen über eine bestehende ControlMaster-Verbindung erben deren Schlüsselaustausch – auch wenn er klassisch ist und die Sitzung selbst anders konfiguriert wäre. | `lab/runs/client-*/experiment-mux/`: Master `curve25519-sha256`, Sitzung ohne `kex:`-Zeile |
 
 Ergebnistabelle wie im README („Why“), ergänzt um 4.3 und 4.5.
 
@@ -67,12 +69,11 @@ Ergebnistabelle wie im README („Why“), ergänzt um 4.3 und 4.5.
 - `KexAlgorithms` nicht ersetzen, sondern ergänzen oder umsortieren:
   `+`, `-`, `^` am Listenanfang (ssh_config(5), 9.9p2 und 10.6p2).
 - Hybride Host-Keys: auf dem Server erzeugen (`ssh-keygen -A` erzeugt sie in
-  10.6), Client mit `HostKeyAlgorithms ^ssh-mldsa44-ed25519` bevorzugen
-  lassen. **[offen]** Im Labor messen (Szenario 12), wie sich das mit
-  known_hosts verhält, die nur Ed25519 kennen.
-- Bestehende Multiplexing-Verbindungen behalten ihren Schlüsselaustausch.
-  **[offen]** Im Labor belegen (Master mit klassischer Konfiguration,
-  danach Sitzung über den Master).
+  10.6). **Erst den ML-DSA-Key in known_hosts aufnehmen, dann bevorzugen**
+  (`HostKeyAlgorithms ^ssh-mldsa44-ed25519`); sonst Fehlalarm (4.9).
+- Nach einer Konfigurationsänderung bestehende ControlMaster-Verbindungen
+  schließen (`ssh -O exit host`); sonst gilt der alte Schlüsselaustausch
+  weiter (4.10).
 
 ## 7. Grenzen (ehrlich, kurz)
 
@@ -85,7 +86,7 @@ Ergebnistabelle wie im README („Why“), ergänzt um 4.3 und 4.5.
 
 ## Vor dem Schreiben
 
-- [ ] Szenario 12 (`HostKeyAlgorithms ^ssh-mldsa44-ed25519`) messen
-- [ ] Szenario ControlMaster mit klassischem Master messen
+- [x] Szenarien 12/13 (`HostKeyAlgorithms ^ssh-mldsa44-ed25519`) gemessen
+- [x] Experiment ControlMaster mit klassischem Master gemessen
 - [ ] Release-Notes-Zitate (9.9, 10.0, 10.1, 10.6) wörtlich prüfen
 - [ ] Ort der Veröffentlichung festlegen

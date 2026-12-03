@@ -1,0 +1,2 @@
+Master running (pid=17)
+Exit request sent.

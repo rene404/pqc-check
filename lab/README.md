@@ -34,6 +34,7 @@ Every server has host keys of all types `ssh-keygen -A` creates in 10.6
 | `scenarios/NN-*.env` | target, profile, mode, the expectation from PLAN.md |
 | `scripts/measure.sh` | one measurement inside the client container |
 | `scripts/run-all.sh` | builds/starts the lab, runs scenarios, copies evidence to `runs/` |
+| `scripts/mux-experiment.sh` | experiment for the article: session over an existing ControlMaster connection (`runs/client-<version>/experiment-mux/`) |
 | `scripts/cli-e2e.py` | runs the pqc-check CLI in the client container for every scenario and compares it with `expected/` |
 | `expected/` | approved expected reports (fixtures), see `expected/README.md` |
 | `openssh/versions.txt` | buildable client versions with tarball SHA256 |
@@ -64,7 +65,7 @@ Per run, `runs/client-<version>/<scenario>/` contains (plus one `environment.txt
 
 ## Verified results, client 10.6p2 (step 3 of the milestone)
 
-Checked by hand against `runs/client-10.6p2/*/ssh-vv.log`. All eleven match the plan.
+Checked by hand against `runs/client-10.6p2/*/ssh-vv.log`. All match the plan; for 12 and 13 see below.
 
 | # | Scenario | Evidence (log lines) | Result |
 |---|---|---|---|
@@ -79,6 +80,14 @@ Checked by hand against `runs/client-10.6p2/*/ssh-vv.log`. All eleven match the 
 | 09 | lab-hybrid, controlmaster | `setup.log`: `Master running` before and after; measurement log has its own `kex: algorithm: mlkem768x25519-sha256` + NEWKEYS, no mux lines | new KEX despite master |
 | 10 | lab-none-auth, default | `Authenticated to lab-none-auth ([…]:22) using "none".`; `run.txt`: exit 124, killed by timeout after 10 s | none_auth_accepted, termination timeout |
 | 11 | lab-hybrid, mldsa-known | `kex: host key algorithm: ssh-mldsa44-ed25519`, `Host 'lab-hybrid' is known and matches the MLDSA44-ED25519 host key.`, NEWKEYS sent + received | host key hybrid_pq, verified, completed |
+
+| 12 | lab-hybrid, mldsa-preferred (`HostKeyAlgorithms ^ssh-mldsa44-ed25519`, all keys known) | `kex: host key algorithm: ssh-mldsa44-ed25519`, `… matches the MLDSA44-ED25519 host key.`, NEWKEYS sent + received | host key hybrid_pq, verified, completed |
+| 13 | lab-hybrid, mldsa-preferred-ed25519-known (same preference, only the Ed25519 key known) | `kex: host key algorithm: ssh-mldsa44-ed25519`, `WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!`, `Offending ED25519 key …`, `Host key verification failed.`, no NEWKEYS | not completed, trust changed, host_key_rejected |
+
+Scenarios 12 and 13 run with client 10.6p2 only (`CLIENTS=` in the scenario
+file); 9.9p2 does not know `ssh-mldsa44-ed25519`. The hypothesis for 13 was
+"Ed25519 is used because known_hosts only knows that type" – **wrong**, see
+finding 11.
 
 In 01–10 the host key algorithm stays `ssh-ed25519` although the server also
 has an ML-DSA host key: `ssh-mldsa44-ed25519` is last in the default
@@ -99,6 +108,7 @@ the client negotiates sntrup, not ML-KEM.
 | 03, 04, 05 | identical |
 | 11 | client does not know `ssh-mldsa44-ed25519`: `parse error in hostkeys file` for the known_hosts line, then `kex: host key algorithm: ssh-ed25519` and only `Host key verification failed.` (BatchMode + `StrictHostKeyChecking ask` rejects silently via `confirm()`, `sshconnect.c:583`) → host_key_rejected, trust unknown |
 | all with `known_hosts/all` | additional `parse error in hostkeys file` lines for the ML-DSA entries; no effect on the result |
+| 12, 13 | not run (key type unknown to 9.9p2) |
 
 The log lines used above are textually identical in both versions' source.
 
@@ -144,3 +154,21 @@ before `kexgen.c:237` NEWKEYS sent, `auth2-none.c` + `auth-passwd.c` (none auth)
    such lines.
 10. **`ssh -G` prints the first name of a value table.** `StrictHostKeyChecking
     yes` appears as `stricthostkeychecking true` (`readconf.c`, both versions).
+11. **Preferring ML-DSA with `^` can raise a false MITM alarm.** The client
+    reorders host key algorithms by known_hosts only if `HostKeyAlgorithms` is
+    unset or starts with `+`/`-` (`sshconnect2.c:238-241`). With `^`, ML-DSA
+    is negotiated; if known_hosts only has an Ed25519 key for the host, ssh
+    reports `HOST_CHANGED` for a key of another type (`hostfile.c:343`) and
+    shows "REMOTE HOST IDENTIFICATION HAS CHANGED!" (scenario 13).
+
+## Experiment: sessions over an existing master connection
+
+`scripts/mux-experiment.sh` opens a ControlMaster connection with
+`KexAlgorithms curve25519-sha256`, then runs a normal `ssh … true` over it.
+Result, clients 10.6p2 and 9.9p2 (`runs/client-<version>/experiment-mux/`):
+`master.log` has `kex: algorithm: curve25519-sha256` and NEWKEYS;
+`session.log` has **no** `kex:` line and no new TCP connection, only
+`auto-mux: Trying existing master …` and `mux_client_request_session`. A
+multiplexed session uses the master's key exchange, whatever the session's
+own configuration says. pqc-check measures with `ControlPath=none` for this
+reason (scenario 09).

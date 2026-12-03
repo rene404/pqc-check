@@ -51,6 +51,8 @@ def main():
         for tok in shlex.split(env_file.read_text(), comments=True):
             k, _, v = tok.partition("=")
             sc[k] = v
+        if sc.get("CLIENTS") and VERSION not in sc["CLIENTS"].split():
+            continue
         cm = ["exec", "-T", "client", "ssh", "-F", "/lab/profiles/controlmaster/ssh_config"]
         if sc["SETUP"] == "controlmaster":
             dc(*cm, "-o", "BatchMode=yes", "-f", "-N", "lab-hybrid")

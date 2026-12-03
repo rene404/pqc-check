@@ -1,0 +1,9 @@
+target=lab-hybrid
+profile=unknown-strict
+mode=profile
+timeout_seconds=15
+started=2026-12-03T15:14:11Z
+ended=2026-12-03T15:14:11Z
+ssh_exit=255
+resolved_ip=172.30.0.5
+profile_known_hosts_unchanged=yes

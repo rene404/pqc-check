@@ -1,0 +1,6 @@
+# Client profile "mldsa-preferred": hybrid ML-DSA host key algorithm moved to
+# the head of the default list (`^`, ssh_config(5)); all lab host keys known.
+Host *
+    User labuser
+    UserKnownHostsFile /state/known_hosts/all
+    HostKeyAlgorithms ^ssh-mldsa44-ed25519

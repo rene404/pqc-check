@@ -1,0 +1,13 @@
+# sshd_config for lab-hybrid (lab only, synthetic keys from the lab-state volume)
+Port 22
+HostKey /state/hostkeys/lab-hybrid/ssh_host_ed25519_key
+HostKey /state/hostkeys/lab-hybrid/ssh_host_ecdsa_key
+HostKey /state/hostkeys/lab-hybrid/ssh_host_rsa_key
+HostKey /state/hostkeys/lab-hybrid/ssh_host_mldsa44_ed25519_key
+PidFile none
+LogLevel VERBOSE
+AllowUsers labuser
+AuthorizedKeysFile /state/client/authorized_keys
+KbdInteractiveAuthentication no
+# KexAlgorithms: OpenSSH default (offers mlkem768x25519-sha256)
+PasswordAuthentication no

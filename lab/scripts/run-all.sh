@@ -1,0 +1,80 @@
+#!/bin/bash
+# Runs all lab scenarios (or the ones given as arguments, e.g. 01 06) and
+# stores raw evidence under lab/runs/client-<version>/<scenario>/.
+# CLIENT_VERSION selects the client OpenSSH (default 10.6p2, see
+# openssh/versions.txt). Run from anywhere on the host.
+set -euo pipefail
+
+LAB=$(cd "$(dirname "$0")/.." && pwd)
+cd "$LAB"
+DC=(docker compose)
+
+export CLIENT_VERSION=${CLIENT_VERSION:-10.6p2}
+CLIENT_SHA256=$(awk -v v="$CLIENT_VERSION" '$1==v {print $2}' openssh/versions.txt)
+[ -n "$CLIENT_SHA256" ] || { echo "unknown CLIENT_VERSION $CLIENT_VERSION" >&2; exit 2; }
+export CLIENT_SHA256
+RUNS=runs/client-$CLIENT_VERSION
+mkdir -p "$RUNS"
+
+"${DC[@]}" up -d --build --force-recreate
+"${DC[@]}" exec -T client bash -c '
+  for h in lab-hybrid lab-classic lab-none-auth; do
+    for i in $(seq 50); do (echo > /dev/tcp/$h/22) 2>/dev/null && break; sleep 0.2; done
+  done'
+
+{
+  echo "client_image=$(docker image inspect "pqc-lab/openssh:$CLIENT_VERSION" --format '{{.Id}}')"
+  echo "client_openssh=$CLIENT_VERSION sha256=$CLIENT_SHA256"
+  echo "server_image=$(docker image inspect pqc-lab/openssh:10.6p2 --format '{{.Id}}')"
+  echo "server_openssh=10.6p2"
+  echo "base_image=$(sed -n 's/^ARG BASE_IMAGE=//p' openssh/Dockerfile)"
+  echo "client_ssh_version=$("${DC[@]}" exec -T client ssh -V 2>&1)"
+  echo "docker=$(docker version --format '{{.Server.Version}}')"
+} > "$RUNS/environment.txt"
+
+cm() { "${DC[@]}" exec -T client ssh -F /lab/profiles/controlmaster/ssh_config "$@" lab-hybrid 2>&1; }
+
+selected=("$@")
+for f in scenarios/*.env; do
+  id=$(basename "$f" .env)
+  if [ ${#selected[@]} -gt 0 ]; then
+    match=no
+    for s in "${selected[@]}"; do [[ $id == "$s"* ]] && match=yes; done
+    [ $match = yes ] || continue
+  fi
+  (
+    TIMEOUT=15 SETUP= CLIENTS=
+    # shellcheck disable=SC1090
+    source "$f"
+    if [ -n "$CLIENTS" ] && [[ " $CLIENTS " != *" $CLIENT_VERSION "* ]]; then
+      echo "== $id: skipped (only for clients $CLIENTS)"
+      exit 0
+    fi
+    echo "== $id: $TARGET / $PROFILE / $MODE"
+    setup_log=
+    if [ "$SETUP" = controlmaster ]; then
+      setup_log+="\$ ssh -F controlmaster -o BatchMode=yes -f -N lab-hybrid"$'\n'
+      setup_log+="$(cm -o BatchMode=yes -f -N; echo "exit=$?")"$'\n'
+      setup_log+="\$ ssh -F controlmaster -O check lab-hybrid (before measurement)"$'\n'
+      setup_log+="$(cm -O check; echo "exit=$?")"$'\n'
+    fi
+    since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    "${DC[@]}" exec -T client bash /lab/scripts/measure.sh \
+      "/runs/$id" "$TARGET" "$PROFILE" "$MODE" "$TIMEOUT"
+    rm -rf "${RUNS:?}/$id"
+    "${DC[@]}" cp "client:/runs/$id" "$RUNS/$id" >/dev/null 2>&1
+    if [ "$SETUP" = controlmaster ]; then
+      setup_log+="\$ ssh -F controlmaster -O check lab-hybrid (after measurement)"$'\n'
+      setup_log+="$(cm -O check; echo "exit=$?")"$'\n'
+      setup_log+="\$ ssh -F controlmaster -O exit lab-hybrid"$'\n'
+      setup_log+="$(cm -O exit; echo "exit=$?")"$'\n'
+      printf '%s' "$setup_log" > "$RUNS/$id/setup.log"
+    fi
+    sleep 1
+    if [ "$TARGET" != lab-closed ]; then
+      "${DC[@]}" logs --no-log-prefix --since "$since" "$TARGET" > "$RUNS/$id/server.log" 2>&1 || true
+    fi
+    cp "$f" "$RUNS/$id/scenario.env"
+    grep -E '^ssh_exit|^profile_known' "$RUNS/$id/run.txt" | sed 's/^/   /'
+  )
+done

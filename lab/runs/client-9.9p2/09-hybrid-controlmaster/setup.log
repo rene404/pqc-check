@@ -1,0 +1,11 @@
+$ ssh -F controlmaster -o BatchMode=yes -f -N lab-hybrid
+exit=0
+$ ssh -F controlmaster -O check lab-hybrid (before measurement)
+Master running (pid=296)
+exit=0
+$ ssh -F controlmaster -O check lab-hybrid (after measurement)
+Master running (pid=296)
+exit=0
+$ ssh -F controlmaster -O exit lab-hybrid
+Exit request sent.
+exit=0

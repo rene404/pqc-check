@@ -1,5 +1,0 @@
-Connection from 172.30.0.6 port 47062 on 172.30.0.4 port 22 rdomain ""
-Accepted none for labuser from 172.30.0.6 port 47062 ssh2
-User child is on pid 16
-Received disconnect from 172.30.0.6 port 47062:11: disconnected by user
-Disconnected from user labuser 172.30.0.6 port 47062

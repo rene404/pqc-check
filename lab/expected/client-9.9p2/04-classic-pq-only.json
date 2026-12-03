@@ -1,0 +1,83 @@
+{
+  "fixture": {
+    "client_version": "9.9p2",
+    "scenario": "04-classic-pq-only",
+    "raw_log": "lab/runs/client-9.9p2/04-classic-pq-only/ssh-vv.log"
+  },
+  "target": {
+    "host": "lab-classic",
+    "port": 22,
+    "resolved_ip": "172.30.0.3"
+  },
+  "client": {
+    "version": "OpenSSH_9.9p2",
+    "profile": "pq-only",
+    "mode": "profile",
+    "effective_kexalgorithms": [
+      "mlkem768x25519-sha256",
+      "sntrup761x25519-sha512"
+    ],
+    "strict_host_key_checking": "ask",
+    "known_hosts_state": {
+      "entry_present": true,
+      "types": [
+        "ecdsa-sha2-nistp256",
+        "ssh-ed25519",
+        "ssh-mldsa44-ed25519",
+        "ssh-rsa"
+      ]
+    },
+    "proxy": "none"
+  },
+  "server": {
+    "banner": "OpenSSH_10.6"
+  },
+  "kex": {
+    "algorithm": null,
+    "pq_class": null,
+    "completed": false
+  },
+  "host_key": {
+    "algorithm": null,
+    "pq_class": null,
+    "trust": null
+  },
+  "user_auth": "not_evaluated",
+  "events": [
+    "kex_no_match"
+  ],
+  "termination": {
+    "reason": "no_kex_match",
+    "source": "log"
+  },
+  "evidence": {
+    "server.banner": [
+      {
+        "line": 24,
+        "text": "debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6"
+      }
+    ],
+    "kex.algorithm": [
+      {
+        "line": 59,
+        "text": "debug1: kex: algorithm: (no match)"
+      }
+    ],
+    "termination.reason": [
+      {
+        "line": 60,
+        "text": "Unable to negotiate with 172.30.0.3 port 22: no matching key exchange method found. Their offer: curve25519-sha256,ext-info-s,kex-strict-s-v00@openssh.com"
+      }
+    ]
+  },
+  "missing_evidence": [
+    {
+      "field": "host_key.algorithm",
+      "reason": "key exchange did not reach host key selection"
+    },
+    {
+      "field": "host_key.trust",
+      "reason": "no host key received"
+    }
+  ]
+}

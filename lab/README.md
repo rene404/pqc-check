@@ -133,3 +133,11 @@ before `kexgen.c:237` NEWKEYS sent, `auth2-none.c` + `auth-passwd.c` (none auth)
    `kex: host key algorithm:`.
 8. `Remote protocol version 2.0, remote software version OpenSSH_10.6` is the
    banner line; host key fingerprint is in `Server host key:`.
+9. **Measurement options may be unsupported by a build.** The lab build has no
+   GSSAPI, so every log starts with
+   `command-line line 0: Unsupported option "gssapiauthentication"`; ssh
+   continues. The option stays in the measurement set because builds with
+   GSSAPI (e.g. many distribution packages) need it. The parser must accept
+   such lines.
+10. **`ssh -G` prints the first name of a value table.** `StrictHostKeyChecking
+    yes` appears as `stricthostkeychecking true` (`readconf.c`, both versions).

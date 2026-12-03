@@ -166,6 +166,43 @@ class CliTest(unittest.TestCase):
             rc = cli.main(["ssh", "--ssh", str(self.ssh), "--timeout", "1", "lab-hybrid"])
         self.assertEqual(rc, 1)
 
+    def test_failed_run_removes_empty_raw_dir(self):
+        os.environ["FAKE_G_SLEEP"] = "5"
+        raw = Path(self.tmp.name) / "raw"
+        with redirect_stdout(io.StringIO()):
+            rc = cli.main(["ssh", "--ssh", str(self.ssh), "--timeout", "1",
+                           "--raw-dir", str(raw), "lab-hybrid"])
+        self.assertEqual(rc, 1)
+        self.assertFalse(raw.exists())
+
+    def test_one_time_limit_for_the_whole_run(self):
+        # Each ssh -G sleeps 0.8 s: alone below the limit, together above it.
+        os.environ["FAKE_G_SLEEP"] = "0.8"
+        start = __import__("time").monotonic()
+        with redirect_stdout(io.StringIO()):
+            rc = cli.main(["ssh", "--ssh", str(self.ssh), "--timeout", "1", "lab-hybrid"])
+        self.assertEqual(rc, 1)
+        self.assertLess(__import__("time").monotonic() - start, 2.5)
+
+    def test_old_client_gets_no_unknown_options(self):
+        old = Path(self.tmp.name) / "fx-old"
+        old.mkdir()
+        for f in FIXTURE.iterdir():
+            (old / f.name).write_text(f.read_text())
+        (old / "ssh-V.txt").write_text("OpenSSH_8.4p1, without OpenSSL\n")
+        os.environ["FAKE_FIXTURE"] = str(old)
+        self.run_cli("--mode", "observe")
+        for c in self.calls():
+            self.assertNotIn("ForkAfterAuthentication=no", c)
+            self.assertNotIn("KnownHostsCommand=none", c)
+
+    def test_destination_host_as_given(self):
+        from pqc_check.measure import destination_host
+        self.assertEqual(destination_host("bob@prod"), "prod")
+        self.assertEqual(destination_host("ssh://bob@example-host:2222"), "example-host")
+        self.assertEqual(destination_host("ssh://[::1]:2222"), "::1")
+        self.assertEqual(destination_host("example-host"), "example-host")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -80,7 +80,6 @@ Checked by hand against `runs/client-10.6p2/*/ssh-vv.log`. All match the plan; f
 | 09 | lab-hybrid, controlmaster | `setup.log`: `Master running` before and after; measurement log has its own `kex: algorithm: mlkem768x25519-sha256` + NEWKEYS, no mux lines | new KEX despite master |
 | 10 | lab-none-auth, default | `Authenticated to lab-none-auth ([…]:22) using "none".`; `run.txt`: exit 124, killed by timeout after 10 s | none_auth_accepted, termination timeout |
 | 11 | lab-hybrid, mldsa-known | `kex: host key algorithm: ssh-mldsa44-ed25519`, `Host 'lab-hybrid' is known and matches the MLDSA44-ED25519 host key.`, NEWKEYS sent + received | host key hybrid_pq, verified, completed |
-
 | 12 | lab-hybrid, mldsa-preferred (`HostKeyAlgorithms ^ssh-mldsa44-ed25519`, all keys known) | `kex: host key algorithm: ssh-mldsa44-ed25519`, `… matches the MLDSA44-ED25519 host key.`, NEWKEYS sent + received | host key hybrid_pq, verified, completed |
 | 13 | lab-hybrid, mldsa-preferred-ed25519-known (same preference, only the Ed25519 key known) | `kex: host key algorithm: ssh-mldsa44-ed25519`, `WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!`, `Offending ED25519 key …`, `Host key verification failed.`, no NEWKEYS | not completed, trust changed, host_key_rejected |
 

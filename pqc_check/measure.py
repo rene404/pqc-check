@@ -5,9 +5,11 @@ first (for each option the first obtained value wins, ssh_config(5)), then
 the profile options, then the destination. The user's files are never
 written: known_hosts is copied into a fresh temporary file per run.
 """
+import re
 import shutil
 import subprocess
 import tempfile
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,10 +24,32 @@ NOTE = ("A new connection is measured with the given client profile; existing "
         "no keys or passwords are offered.")
 
 
-def measurement_options(known_hosts: str, connect_timeout: int, mode: str) -> List[str]:
+# Options newer OpenSSH versions added (release notes). An older client does
+# not know them and rejects them, but it also cannot be configured to do what
+# they turn off, so leaving them out there is safe.
+FORK_OPTION_SINCE = (8, 7)              # ForkAfterAuthentication
+KNOWN_HOSTS_COMMAND_SINCE = (8, 5)      # KnownHostsCommand
+
+
+def openssh_version(ssh_v: str) -> Optional[tuple]:
+    """(major, minor) from `ssh -V`, None if it is not OpenSSH."""
+    m = re.search(r"OpenSSH_(\d+)\.(\d+)", ssh_v)
+    return (int(m[1]), int(m[2])) if m else None
+
+
+def _supports(version, since) -> bool:
+    return version is None or version >= since  # unknown: keep the option, fail visibly
+
+
+def no_fork_options(version=None) -> List[str]:
+    return ["-o", "ForkAfterAuthentication=no"] if _supports(version, FORK_OPTION_SINCE) else []
+
+
+def measurement_options(known_hosts: str, connect_timeout: int, mode: str,
+                        version: Optional[tuple] = None) -> List[str]:
     opts = [
         "-N", "-T", "-n",
-        "-o", "ForkAfterAuthentication=no",  # never leave a session in the background
+        *no_fork_options(version),  # never leave a session in the background
         "-o", "ControlPath=none",
         "-o", "ClearAllForwardings=yes",
         "-o", "BatchMode=yes",
@@ -42,7 +66,8 @@ def measurement_options(known_hosts: str, connect_timeout: int, mode: str) -> Li
     if mode == "observe":
         opts += [
             "-o", "GlobalKnownHostsFile=/dev/null",
-            "-o", "KnownHostsCommand=none",
+            *(["-o", "KnownHostsCommand=none"]
+              if _supports(version, KNOWN_HOSTS_COMMAND_SINCE) else []),
             "-o", "VerifyHostKeyDNS=no",
             "-o", "StrictHostKeyChecking=accept-new",
         ]
@@ -76,14 +101,40 @@ def _run(cmd, timeout=None):
                           text=True, errors="replace", timeout=timeout)
 
 
-def _ssh_g(ssh, args, timeout):
+class Deadline:
+    """One time limit for the whole run (`--timeout`)."""
+
+    def __init__(self, seconds: float):
+        self.seconds = seconds
+        self.end = time.monotonic() + seconds
+
+    def remaining(self) -> float:
+        left = self.end - time.monotonic()
+        if left <= 0:
+            raise MeasurementError(f"time limit of {self.seconds}s reached before the "
+                                   "connection was measured (a slow Match exec command?)")
+        return left
+
+
+def destination_host(destination: str) -> str:
+    """Host part of the destination as the user gave it: [user@]host or
+    ssh://[user@]host[:port] (ssh(1))."""
+    if destination.startswith("ssh://"):
+        rest = destination[len("ssh://"):].rsplit("@", 1)[-1]
+        if rest.startswith("["):
+            return rest[1:rest.index("]")] if "]" in rest else rest
+        return rest.split(":", 1)[0]
+    return destination.rsplit("@", 1)[-1]
+
+
+def _ssh_g(ssh, args, deadline):
     """`ssh -G` also runs `Match exec` commands from the configuration, so it
-    gets a time limit too."""
+    counts against the time limit too."""
     try:
-        g = _run([ssh, "-G", *args], timeout=timeout)
+        g = _run([ssh, "-G", *args], timeout=deadline.remaining())
     except subprocess.TimeoutExpired:
-        raise MeasurementError(f"ssh -G did not finish within {timeout}s "
-                               "(a Match exec command in the configuration?)") from None
+        raise MeasurementError(f"ssh -G did not finish within the time limit of "
+                               f"{deadline.seconds}s (a Match exec command?)") from None
     if g.returncode != 0:
         raise MeasurementError(f"ssh -G failed: {g.stderr.strip()}")
     return g
@@ -107,11 +158,15 @@ def measure(target: str, profile_args: List[str], profile_name: str, mode: str =
             timeout: int = 15, connect_timeout: int = 5, ssh: str = "ssh") -> Measurement:
     if shutil.which(ssh) is None:
         raise MeasurementError(f"ssh client not found: {ssh}")
+    deadline = Deadline(timeout)
+    ssh_v = _run([ssh, "-V"], timeout=deadline.remaining())
+    ssh_v_text = ssh_v.stderr or ssh_v.stdout
+    version = openssh_version(ssh_v_text)
 
     # Profile alone: which known_hosts files would it use? -N and
     # ForkAfterAuthentication=no only keep ssh -G from rejecting a profile with
     # ForkAfterAuthentication=yes; they do not change the known_hosts settings.
-    pre = _ssh_g(ssh, ["-N", "-o", "ForkAfterAuthentication=no", *profile_args, target], timeout)
+    pre = _ssh_g(ssh, ["-N", *no_fork_options(version), *profile_args, target], deadline)
     profile_cfg = parse_ssh_g(pre.stdout)
     user_files = profile_cfg.get("userknownhostsfile", "").split()
     global_files = profile_cfg.get("globalknownhostsfile", "").split()
@@ -126,12 +181,12 @@ def measure(target: str, profile_args: List[str], profile_name: str, mode: str =
             kh.write_text("")
         before = kh.read_text()
 
-        args = [*measurement_options(str(kh), connect_timeout, mode), *profile_args, target]
+        args = [*measurement_options(str(kh), connect_timeout, mode, version),
+                *profile_args, target]
         shown = [a.replace(str(kh), TMP_KNOWN_HOSTS) for a in args]
         timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-        ssh_v = _run([ssh, "-V"])
-        g = _ssh_g(ssh, args, timeout)
+        g = _ssh_g(ssh, args, deadline)
         ssh_g = g.stdout.replace(str(kh), TMP_KNOWN_HOSTS)
         ssh_g_stderr = g.stderr.replace(str(kh), TMP_KNOWN_HOSTS)
         cfg = parse_ssh_g(ssh_g)
@@ -140,7 +195,7 @@ def measure(target: str, profile_args: List[str], profile_name: str, mode: str =
         log, exit_code, timed_out = "", None, False
         if not proxy:
             try:
-                r = _run([ssh, "-vv", *args], timeout=timeout)
+                r = _run([ssh, "-vv", *args], timeout=deadline.remaining())
                 log, exit_code = r.stderr, r.returncode
             except subprocess.TimeoutExpired as e:
                 err = e.stderr or ""
@@ -153,11 +208,12 @@ def measure(target: str, profile_args: List[str], profile_name: str, mode: str =
     return Measurement(
         timestamp=timestamp,
         args=shown,
-        # Host as ssh resolved it from the destination (also ssh:// URIs, aliases).
-        run=RunInfo(target=cfg.get("hostname") or target, profile=profile_name, mode=mode,
+        # The destination as given (an alias stays an alias); known_hosts
+        # lookups use the HostName from ssh -G (parser).
+        run=RunInfo(target=destination_host(target), profile=profile_name, mode=mode,
                     resolved_ip=connected_address(log), exit_code=exit_code,
                     timed_out=timed_out),
-        ssh_v=(ssh_v.stderr or ssh_v.stdout),
+        ssh_v=ssh_v_text,
         ssh_g=ssh_g,
         ssh_g_stderr=ssh_g_stderr,
         log=log,

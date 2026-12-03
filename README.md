@@ -114,6 +114,8 @@ of a post-quantum and a classical scheme, as used by OpenSSH.
   arguments:
   fixed measurement options first (the first value wins, ssh_config(5)), then
   your profile options.
+- **Leaves nothing running:** `ForkAfterAuthentication=no`, so ssh never forks
+  into the background, even if your profile asks for it.
 - **Writes none of your files.** known_hosts is copied into a temporary file
   per run (deleted afterwards); `UpdateHostKeys=no`; `ControlPath=none`, so no
   connection sharing in either direction; `PermitLocalCommand=no`.

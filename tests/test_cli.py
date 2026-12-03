@@ -29,6 +29,7 @@ FAKE_SSH = textwrap.dedent(f"""\
     if args == ["-V"]:
         sys.stderr.write((fx / "ssh-V.txt").read_text()); sys.exit(0)
     if args[0] == "-G":
+        time.sleep(float(os.environ.get("FAKE_G_SLEEP", "0")))
         kh = next((a.split("=", 1)[1] for a in args if a.startswith("UserKnownHostsFile=")),
                   os.environ["FAKE_PROFILE_KH"])
         out = (fx / "ssh-G.txt").read_text().replace("<tmp-known-hosts>", kh)
@@ -62,7 +63,7 @@ class CliTest(unittest.TestCase):
     def tearDown(self):
         for k in self.env:
             os.environ.pop(k, None)
-        for k in ("FAKE_SLEEP", "FAKE_EXTRA_G"):
+        for k in ("FAKE_SLEEP", "FAKE_EXTRA_G", "FAKE_G_SLEEP"):
             os.environ.pop(k, None)
         self.tmp.cleanup()
 
@@ -129,6 +130,41 @@ class CliTest(unittest.TestCase):
         self.assertIn("<tmp-known-hosts>", (raw / "args.txt").read_text())
         rc, _ = self.run_cli("--raw-dir", str(raw))
         self.assertEqual(rc, 2)
+
+
+    def test_raw_dir_not_creatable_fails_before_measuring(self):
+        blocker = Path(self.tmp.name) / "file"
+        blocker.write_text("")
+        rc, _ = self.run_cli("--raw-dir", str(blocker / "raw"))
+        self.assertEqual(rc, 2)
+        self.assertFalse(self.arglog.exists(), "ssh must not run")
+
+    def test_fork_after_authentication_disabled_everywhere(self):
+        self.run_cli("-o", "ForkAfterAuthentication=yes")
+        calls = self.calls()
+        for c in calls:
+            if c != ["-V"]:
+                self.assertIn("ForkAfterAuthentication=no", c)
+                self.assertLess(c.index("ForkAfterAuthentication=no"),
+                                c.index("ForkAfterAuthentication=yes"))
+
+    def test_known_hosts_none_is_not_a_file(self):
+        (Path(self.tmp.name) / "none").write_text("lab-hybrid ssh-ed25519 AAAA\n")
+        os.environ["FAKE_PROFILE_KH"] = "none"
+        cwd = os.getcwd()
+        os.chdir(self.tmp.name)
+        try:
+            rc, r = self.run_cli()
+        finally:
+            os.chdir(cwd)
+        self.assertEqual(r["measurement"]["known_hosts_sources"], [])
+
+    def test_ssh_g_timeout(self):
+        os.environ["FAKE_G_SLEEP"] = "5"
+        out = io.StringIO()
+        with redirect_stdout(out):
+            rc = cli.main(["ssh", "--ssh", str(self.ssh), "--timeout", "1", "lab-hybrid"])
+        self.assertEqual(rc, 1)
 
 
 if __name__ == "__main__":

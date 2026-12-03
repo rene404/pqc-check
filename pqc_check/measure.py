@@ -25,6 +25,7 @@ NOTE = ("A new connection is measured with the given client profile; existing "
 def measurement_options(known_hosts: str, connect_timeout: int, mode: str) -> List[str]:
     opts = [
         "-N", "-T", "-n",
+        "-o", "ForkAfterAuthentication=no",  # never leave a session in the background
         "-o", "ControlPath=none",
         "-o", "ClearAllForwardings=yes",
         "-o", "BatchMode=yes",
@@ -75,11 +76,25 @@ def _run(cmd, timeout=None):
                           text=True, errors="replace", timeout=timeout)
 
 
+def _ssh_g(ssh, args, timeout):
+    """`ssh -G` also runs `Match exec` commands from the configuration, so it
+    gets a time limit too."""
+    try:
+        g = _run([ssh, "-G", *args], timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise MeasurementError(f"ssh -G did not finish within {timeout}s "
+                               "(a Match exec command in the configuration?)") from None
+    if g.returncode != 0:
+        raise MeasurementError(f"ssh -G failed: {g.stderr.strip()}")
+    return g
+
+
 def _read(paths):
+    """Concatenate existing files. `none` (ssh_config) and /dev/null mean no file."""
     text, used = "", []
     for p in paths:
         path = Path(p)
-        if p == "/dev/null" or not path.is_file():
+        if p in ("none", "/dev/null") or not path.is_file():
             continue
         text += path.read_text(errors="replace")
         if not text.endswith("\n"):
@@ -93,10 +108,10 @@ def measure(target: str, profile_args: List[str], profile_name: str, mode: str =
     if shutil.which(ssh) is None:
         raise MeasurementError(f"ssh client not found: {ssh}")
 
-    # Profile alone: which known_hosts files would it use, is a proxy configured?
-    pre = _run([ssh, "-G", *profile_args, target])
-    if pre.returncode != 0:
-        raise MeasurementError(f"ssh -G failed: {pre.stderr.strip()}")
+    # Profile alone: which known_hosts files would it use? -N and
+    # ForkAfterAuthentication=no only keep ssh -G from rejecting a profile with
+    # ForkAfterAuthentication=yes; they do not change the known_hosts settings.
+    pre = _ssh_g(ssh, ["-N", "-o", "ForkAfterAuthentication=no", *profile_args, target], timeout)
     profile_cfg = parse_ssh_g(pre.stdout)
     user_files = profile_cfg.get("userknownhostsfile", "").split()
     global_files = profile_cfg.get("globalknownhostsfile", "").split()
@@ -116,10 +131,9 @@ def measure(target: str, profile_args: List[str], profile_name: str, mode: str =
         timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
         ssh_v = _run([ssh, "-V"])
-        g = _run([ssh, "-G", *args])
-        if g.returncode != 0:
-            raise MeasurementError(f"ssh -G failed: {g.stderr.strip()}")
+        g = _ssh_g(ssh, args, timeout)
         ssh_g = g.stdout.replace(str(kh), TMP_KNOWN_HOSTS)
+        ssh_g_stderr = g.stderr.replace(str(kh), TMP_KNOWN_HOSTS)
         cfg = parse_ssh_g(ssh_g)
         proxy = "proxyjump" in cfg or "proxycommand" in cfg
 
@@ -139,12 +153,13 @@ def measure(target: str, profile_args: List[str], profile_name: str, mode: str =
     return Measurement(
         timestamp=timestamp,
         args=shown,
-        run=RunInfo(target=target.rsplit("@", 1)[-1], profile=profile_name, mode=mode,
+        # Host as ssh resolved it from the destination (also ssh:// URIs, aliases).
+        run=RunInfo(target=cfg.get("hostname") or target, profile=profile_name, mode=mode,
                     resolved_ip=connected_address(log), exit_code=exit_code,
                     timed_out=timed_out),
         ssh_v=(ssh_v.stderr or ssh_v.stdout),
         ssh_g=ssh_g,
-        ssh_g_stderr=g.stderr,
+        ssh_g_stderr=ssh_g_stderr,
         log=log,
         known_hosts_before=before,
         known_hosts_after=after,

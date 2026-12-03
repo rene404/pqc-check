@@ -1,4 +1,4 @@
-Connection from 172.30.0.6 port 52502 on 172.30.0.5 port 22 rdomain ""
-WARNING: connection from 172.30.0.6 port 52502 is not using a post-quantum key exchange algorithm: "curve25519-sha256" [preauth]
-Connection closed by authenticating user labuser 172.30.0.6 port 52502 [preauth]
+Connection from 172.30.0.6 port 54232 on 172.30.0.5 port 22 rdomain ""
+WARNING: connection from 172.30.0.6 port 54232 is not using a post-quantum key exchange algorithm: "curve25519-sha256" [preauth]
+Connection closed by authenticating user labuser 172.30.0.6 port 54232 [preauth]
 srclimit_penalise: ipv4: new 172.30.0.6/32 deferred penalty of 1.000 seconds for penalty: connections without attempting authentication

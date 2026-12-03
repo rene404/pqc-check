@@ -8,9 +8,9 @@ Lines with a marker (@cert-authority, @revoked) are not plain host keys and
 are skipped.
 """
 import base64
-import fnmatch
 import hashlib
 import hmac
+import re
 
 HASH_MAGIC = "|1|"
 
@@ -30,6 +30,13 @@ def _hashed_match(entry: str, name: str) -> bool:
     return hmac.compare_digest(digest, expected)
 
 
+def _pattern_match(name: str, pattern: str) -> bool:
+    """OpenSSH match_pattern(): only `*` and `?` are special; everything
+    else, including `[` and `]` of `[host]:port`, is literal."""
+    rx = "".join(".*" if c == "*" else "." if c == "?" else re.escape(c) for c in pattern)
+    return re.fullmatch(rx, name, re.DOTALL) is not None
+
+
 def hosts_match(field: str, name: str) -> bool:
     if field.startswith(HASH_MAGIC):
         return _hashed_match(field, name)
@@ -38,7 +45,8 @@ def hosts_match(field: str, name: str) -> bool:
         negated = pattern.startswith("!")
         if negated:
             pattern = pattern[1:]
-        if fnmatch.fnmatchcase(name.lower(), pattern.lower()):
+        # match_pattern_list(..., dolower=1) lower-cases the pattern (match.c).
+        if _pattern_match(name, pattern.lower()):
             if negated:
                 return False
             matched = True

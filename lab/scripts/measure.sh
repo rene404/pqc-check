@@ -42,6 +42,7 @@ cp "$KH" "$OUT/known_hosts.before"
 
 MEASURE_OPTS=(
   -N -T -n
+  -o ForkAfterAuthentication=no
   -o ControlPath=none
   -o ClearAllForwardings=yes
   -o BatchMode=yes

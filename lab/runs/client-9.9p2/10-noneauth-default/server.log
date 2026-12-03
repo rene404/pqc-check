@@ -1,5 +1,5 @@
-Connection from 172.30.0.6 port 39846 on 172.30.0.4 port 22 rdomain ""
-Accepted none for labuser from 172.30.0.6 port 39846 ssh2
+Connection from 172.30.0.6 port 53262 on 172.30.0.4 port 22 rdomain ""
+Accepted none for labuser from 172.30.0.6 port 53262 ssh2
 User child is on pid 16
-Received disconnect from 172.30.0.6 port 39846:11: disconnected by user
-Disconnected from user labuser 172.30.0.6 port 39846
+Received disconnect from 172.30.0.6 port 53262:11: disconnected by user
+Disconnected from user labuser 172.30.0.6 port 53262

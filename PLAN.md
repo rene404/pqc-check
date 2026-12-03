@@ -1,9 +1,9 @@
 # pqc-check – Plan v0.1 (nur SSH)
 
 Stand: 2026-12-03. Status: Labor steht (Server 10.6p2, Clients 10.6p2 und
-9.9p2), je zehn Läufe mit Rohlogs in `lab/runs/client-<version>/`,
-Erwartungen manuell geprüft (Meilenstein-Schritte 1–3). Parser noch nicht
-begonnen.
+9.9p2), je elf Läufe mit Rohlogs in `lab/runs/client-<version>/`,
+Erwartungen manuell geprüft (Meilenstein-Schritte 1–3). Nächster Schritt:
+erwartete JSON-Berichte, dann Parser (Python).
 
 ## Zweck
 
@@ -85,6 +85,7 @@ angeboten.“
 | `kex.pq_class` | `hybrid_pq` / `classical` / `unknown` |
 | `kex.completed` | `SSH2_MSG_NEWKEYS` gesendet **und** empfangen |
 | `host_key.algorithm` | ausgewählt (Log: `kex: host key algorithm:`) |
+| `host_key.pq_class` | `hybrid_pq` (z. B. `ssh-mldsa44-ed25519`) / `classical` / `unknown`; gilt für die Host-Authentifizierung **dieser** Verbindung |
 | `host_key.trust` | `verified` / `unknown` / `changed` / `not_verified_observe_mode` |
 | `client.strict_host_key_checking` | wirksamer Wert aus `ssh -G` |
 | `user_auth` | `not_evaluated` |
@@ -113,15 +114,19 @@ Der Host-Client ist nur ein zusätzlicher Nutzungsmodus, kein Testgegenstand.
 | 8 | `lab-hybrid` | Host-Key unbekannt, Modus `observe` | completed, `not_verified_observe_mode` |
 | 9 | `lab-hybrid` | bestehende ControlMaster-Verbindung | trotzdem neuer KEX im Log |
 | 10 | `lab-none-auth` (akzeptiert `none`) | `default` | Ereignis `none_auth_accepted`, `termination.reason = timeout` |
+| 11 | `lab-hybrid` | `mldsa-known` (nur ML-DSA-Host-Key bekannt) | Client 10.6p2: Host-Key-Algorithmus `ssh-mldsa44-ed25519`, completed; Client 9.9p2: kennt den Typ nicht, `host_key_rejected` |
+
+Alle Labor-Server haben Host-Keys aller Typen, die `ssh-keygen -A` in 10.6
+erzeugt (ed25519, ecdsa, rsa, mldsa44-ed25519).
 
 Parser zusätzlich mit Log-Fixtures mehrerer OpenSSH-Versionen testen
 (Debug-Ausgabe ist keine stabile Schnittstelle).
 
 ## Nächster Meilenstein
 
-**Zehn reproduzierbare Messläufe mit Rohlogs und dokumentierten Erwartungen.**
+**Elf reproduzierbare Messläufe mit Rohlogs und dokumentierten Erwartungen.**
 
-1. Gepinnte Client-/Server-Container und die zehn Szenarien aufsetzen.
+1. Gepinnte Client-/Server-Container und die Szenarien aufsetzen.
 2. Pro Lauf Rohlog, Versionen, Argumente und `ssh -G`-Ausgabe ablegen.
 3. Erwartungen einmal manuell gegen die Logs prüfen.
 4. Daraus Parser-Fixtures und automatisierte Tests erstellen; erst dann Parser.
@@ -144,6 +149,28 @@ Parser zusätzlich mit Log-Fixtures mehrerer OpenSSH-Versionen testen
 - **Client 9.9p2 handelt gegen denselben Server `sntrup761x25519-sha512` aus**,
   nicht ML-KEM (Standardliste beginnt mit sntrup). Ebenfalls hybrid_pq; die
   Klassifizierung braucht eine explizite Namensliste.
+- **Auch bei Host-Keys gilt „unterstützt ist nicht verwendet“:** In 10.6p2
+  steht `ssh-mldsa44-ed25519` an letzter Stelle der Standardliste
+  (`myproposal.h`). Standard-Client gegen Standard-Server mit allen Host-Keys
+  ergibt `ssh-ed25519`. ML-DSA nur, wenn known_hosts ausschließlich diesen
+  Typ kennt (`order_hostkeyalgs()`, Szenario 11).
+- **Belege für `host_key.trust`:** `verified` ⇐ `Host '…' is known and matches
+  the … host key.` Ein Abbruch kann ohne eigene Meldung erfolgen: bei
+  `BatchMode=yes` und `StrictHostKeyChecking=ask` nur `Host key verification
+  failed.` (`confirm()`, sshconnect.c). Client 9.9p2 meldet unbekannte
+  Schlüsseltypen in known_hosts als `parse error in hostkeys file`.
+
+## Umsetzung
+
+- Sprache: **Python** (nur Standardbibliothek). OpenSSH bleibt die eigentliche
+  Messung; der Code orchestriert Prozesse, parst Logs, erzeugt Berichte.
+- Fixtures sprachunabhängig: Rohdaten aus `lab/runs/` plus erwarteter
+  JSON-Bericht je Lauf. Jedes Feld ist mit einer Logzeile belegt; der Autor
+  prüft und gibt die Erwartungen frei, **bevor** der Parser entsteht.
+- Parser-Regeln: Konfigurationsschlüssel normalisieren (case-insensitiv),
+  Werte unverändert lassen. Optionale fehlende Felder akzeptieren, fehlende
+  notwendige Belege ausdrücklich kennzeichnen. Bekannte PQ-Algorithmen
+  explizit zuordnen, unbekannte Namen als `unknown`.
 
 ## Nicht in v0.1
 
@@ -160,10 +187,13 @@ Vor öffentlicher Beratungstätigkeit: Nebenbeschäftigung/Konkurrenzklausel kl�
 
 „Unterstützt ist nicht verwendet: Was dein SSH-Client wirklich aushandelt“ –
 Szenarien aus dem Labor, Belegzeilen, Grenzen der Methode (Benutzer-Auth
-ungeprüft; Signaturseite von SSH noch nicht post-quanten-sicher; 2035 ist ein
-Migrationsziel, keine Quantencomputer-Prognose).
+ungeprüft; Host-Authentifizierung ist nur dann post-quanten-sicher, wenn ein
+hybrider Signaturalgorithmus wie `ssh-mldsa44-ed25519` (ab 10.6 standardmäßig
+verfügbar, aber zuletzt bevorzugt) **ausgehandelt** wurde – Aussage immer pro
+Verbindung, nicht pauschal für SSH; 2035 ist ein Migrationsziel, keine
+Quantencomputer-Prognose).
 
 ## Danach
 
-v0.2 TLS (mit dem konkreten Anwendungsclient) + CBOM-Export → `crypto-inventory`
-→ KI-Auswertung der Befunde → Anzeige in Aluco.
+Keine feste Roadmap. Mögliche Erweiterungen und weitere Projekte stehen in
+`IDEAS.md`; über jede wird nach v0.1 einzeln entschieden.

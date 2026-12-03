@@ -26,6 +26,10 @@ is recreated.
 | `compose.yaml`, `openssh/Dockerfile` | lab definition; lab files are copied into the image (no bind mounts) |
 | `servers/<name>/sshd_config` | `lab-hybrid` (OpenSSH defaults), `lab-classic` (`KexAlgorithms curve25519-sha256`), `lab-none-auth` (accepts `none`) |
 | `profiles/<name>/ssh_config` | client profiles |
+
+Every server has host keys of all types `ssh-keygen -A` creates in 10.6
+(ed25519, ecdsa, rsa, mldsa44-ed25519). `known_hosts/all` lists all of them;
+`known_hosts/mldsa-only` only lab-hybrid's ML-DSA key.
 | `scenarios/NN-*.env` | target, profile, mode, the expectation from PLAN.md |
 | `scripts/measure.sh` | one measurement inside the client container |
 | `scripts/run-all.sh` | builds/starts the lab, runs scenarios, copies evidence to `runs/` |
@@ -57,7 +61,7 @@ Per run, `runs/client-<version>/<scenario>/` contains (plus one `environment.txt
 
 ## Verified results, client 10.6p2 (step 3 of the milestone)
 
-Checked by hand against `runs/client-10.6p2/*/ssh-vv.log`. All ten match the plan.
+Checked by hand against `runs/client-10.6p2/*/ssh-vv.log`. All eleven match the plan.
 
 | # | Scenario | Evidence (log lines) | Result |
 |---|---|---|---|
@@ -71,11 +75,16 @@ Checked by hand against `runs/client-10.6p2/*/ssh-vv.log`. All ten match the pla
 | 08 | lab-hybrid, unknown-strict, observe | `Warning: Permanently added 'lab-hybrid' (ED25519)…` (into the temp file), NEWKEYS sent + received; `ssh -G`: `stricthostkeychecking accept-new` | completed, not_verified_observe_mode |
 | 09 | lab-hybrid, controlmaster | `setup.log`: `Master running` before and after; measurement log has its own `kex: algorithm: mlkem768x25519-sha256` + NEWKEYS, no mux lines | new KEX despite master |
 | 10 | lab-none-auth, default | `Authenticated to lab-none-auth ([…]:22) using "none".`; `run.txt`: exit 124, killed by timeout after 10 s | none_auth_accepted, termination timeout |
+| 11 | lab-hybrid, mldsa-known | `kex: host key algorithm: ssh-mldsa44-ed25519`, `Host 'lab-hybrid' is known and matches the MLDSA44-ED25519 host key.`, NEWKEYS sent + received | host key hybrid_pq, verified, completed |
+
+In 01–10 the host key algorithm stays `ssh-ed25519` although the server also
+has an ML-DSA host key: `ssh-mldsa44-ed25519` is last in the default
+`HostKeyAlgorithms` (`myproposal.h`).
 
 ## Verified results, client 9.9p2
 
 Checked by hand against `runs/client-9.9p2/*/ssh-vv.log`. Same outcome as 10.6p2
-in every scenario except the selected algorithm: the 9.9p2 default
+in scenarios 01–10 except the selected KEX algorithm: the 9.9p2 default
 `KexAlgorithms` starts with `sntrup761x25519-sha512` (`myproposal.h`;
 `mlkem768x25519-sha256` is supported but only third), so against `lab-hybrid`
 the client negotiates sntrup, not ML-KEM.
@@ -85,6 +94,8 @@ the client negotiates sntrup, not ML-KEM.
 | 01, 06–10 | `kex: algorithm: sntrup761x25519-sha512` instead of `mlkem768x25519-sha256` (still hybrid_pq) |
 | 02 | no PQ warning (`WarnWeakCrypto` does not exist before 10.1) |
 | 03, 04, 05 | identical |
+| 11 | client does not know `ssh-mldsa44-ed25519`: `parse error in hostkeys file` for the known_hosts line, then `kex: host key algorithm: ssh-ed25519` and only `Host key verification failed.` (BatchMode + `StrictHostKeyChecking ask` rejects silently via `confirm()`, `sshconnect.c:583`) → host_key_rejected, trust unknown |
+| all with `known_hosts/all` | additional `parse error in hostkeys file` lines for the ML-DSA entries; no effect on the result |
 
 The log lines used above are textually identical in both versions' source.
 
@@ -109,8 +120,16 @@ before `kexgen.c:237` NEWKEYS sent, `auth2-none.c` + `auth-passwd.c` (none auth)
    (release notes 10.6: "fix case for ssh -G option output; bz4005"). Match
    keys case-insensitively. 9.9p2 also has no `warnweakcrypto` and no
    `revokedhostkeys` line (unset). Missing keys are normal.
-6. **Hybrid PQ is more than ML-KEM.** `sntrup761x25519-sha512` (and the
+5. **Hybrid PQ is more than ML-KEM.** `sntrup761x25519-sha512` (and the
    `@openssh.com` alias) is hybrid_pq too and is what 9.9p2 clients pick
    by default. The classification needs an explicit list of names.
-5. `Remote protocol version 2.0, remote software version OpenSSH_10.6` is the
+6. **Trust evidence.** `verified` has its own line: `Host '…' is known and
+   matches the … host key.` A rejection can come without any reason line
+   (BatchMode + `StrictHostKeyChecking ask`); the parser must then derive
+   `unknown` from the missing match line, not from an error message.
+7. **Host key class per connection.** A default client against a server with
+   an ML-DSA host key still authenticates the host with `ssh-ed25519`
+   (scenario 01 vs 11). `host_key.pq_class` comes from
+   `kex: host key algorithm:`.
+8. `Remote protocol version 2.0, remote software version OpenSSH_10.6` is the
    banner line; host key fingerprint is in `Server host key:`.

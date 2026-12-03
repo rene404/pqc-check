@@ -35,6 +35,22 @@ class KnownHostsTest(unittest.TestCase):
                 f"@revoked example-host ssh-rsa {KEY}\nexample-host ssh-ed25519\n")
         self.assertEqual(known_host_key_types(text, "example-host"), [])
 
+    def test_plain_bracket_port_entries(self):
+        # `[` and `]` are literal in OpenSSH patterns (review finding).
+        text = (f"[example-host]:2222 ssh-ed25519 {KEY}\n"
+                f"[::1]:2222 ecdsa-sha2-nistp256 {KEY}\n"
+                f"[e]xample-host ssh-rsa {KEY}\n")
+        self.assertEqual(known_host_key_types(text, "example-host", 2222), ["ssh-ed25519"])
+        self.assertEqual(known_host_key_types(text, "::1", 2222), ["ecdsa-sha2-nistp256"])
+        self.assertEqual(known_host_key_types(text, "example-host"), [])
+
+    def test_wildcards(self):
+        text = f"lab-?.example.org,*.test ssh-ed25519 {KEY}\n"
+        self.assertEqual(known_host_key_types(text, "lab-1.example.org"), ["ssh-ed25519"])
+        self.assertEqual(known_host_key_types(text, "lab-12.example.org"), [])
+        self.assertEqual(known_host_key_types(text, "a.b.test"), ["ssh-ed25519"])
+        self.assertEqual(known_host_key_types(text, "[a.test]:2222"), [])
+
     def test_case_insensitive_host(self):
         self.assertEqual(known_host_key_types(f"Example-Host ssh-ed25519 {KEY}", "example-host"),
                          ["ssh-ed25519"])

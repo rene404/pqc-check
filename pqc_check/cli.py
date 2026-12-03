@@ -27,7 +27,6 @@ def full_report(m: Measurement, raw_dir) -> dict:
 
 
 def save_raw(m: Measurement, report: dict, raw_dir: Path) -> None:
-    raw_dir.mkdir(parents=True, exist_ok=False)
     (raw_dir / "args.txt").write_text("\n".join(m.args) + "\n")
     (raw_dir / "ssh-V.txt").write_text(m.ssh_v)
     (raw_dir / "ssh-G.txt").write_text(m.ssh_g)
@@ -107,9 +106,16 @@ def main(argv=None) -> int:
         profile_args += ["-o", opt]
     if args.port:
         profile_args += ["-p", args.port]
-    if args.raw_dir and args.raw_dir.exists():
-        print(f"pqc-check: raw dir exists, not overwriting: {args.raw_dir}", file=sys.stderr)
-        return 2
+    if args.raw_dir:
+        # Created before measuring, so a bad path fails early and no result is lost.
+        try:
+            args.raw_dir.mkdir(parents=True, exist_ok=False)
+        except FileExistsError:
+            print(f"pqc-check: raw dir exists, not overwriting: {args.raw_dir}", file=sys.stderr)
+            return 2
+        except OSError as e:
+            print(f"pqc-check: cannot create raw dir {args.raw_dir}: {e}", file=sys.stderr)
+            return 2
     try:
         m = measure(args.destination, profile_args, args.profile, args.mode,
                     args.timeout, args.connect_timeout, args.ssh)
@@ -117,10 +123,15 @@ def main(argv=None) -> int:
         print(f"pqc-check: {e}", file=sys.stderr)
         return 1
     report = full_report(m, args.raw_dir)
+    rc = 0
     if args.raw_dir:
-        save_raw(m, report, args.raw_dir)
+        try:
+            save_raw(m, report, args.raw_dir)
+        except OSError as e:
+            print(f"pqc-check: writing raw data failed: {e}", file=sys.stderr)
+            rc = 1
     sys.stdout.write(json.dumps(report, indent=2) + "\n" if args.json else render_table(report))
-    return 0
+    return rc
 
 
 if __name__ == "__main__":

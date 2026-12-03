@@ -6,8 +6,7 @@ jede Idee wird erst nach v0.1 einzeln entschieden. Verbindlich ist nur
 
 Für alle Ideen gilt derselbe Rahmen wie für pqc-check: nur selbst
 geschriebener Code, lokale Testumgebungen, synthetische Daten, öffentliche
-Dokumentation, kein Bezug zum Arbeitgeber. Vor einer Veröffentlichung
-Nebenbeschäftigung/Konkurrenzklausel klären.
+Dokumentation, keine Daten oder Systeme Dritter.
 
 ## Erweiterungen von pqc-check
 
@@ -31,4 +30,4 @@ Nebenbeschäftigung/Konkurrenzklausel klären.
 | Idee | Zweck | Notiz |
 |---|---|---|
 | Artikel „Unterstützt ist nicht verwendet“ | Vorgehen und Laborbefunde erklären | Siehe `PLAN.md`, Abschnitt Artikel. |
-| HSM-Fragebogen | Herstellerinformationen zu PQC strukturiert erheben | Nur aus öffentlichen Informationen; Nähe zum Arbeitsfeld vor Veröffentlichung klären. |
+| HSM-Fragebogen | Herstellerinformationen zu PQC strukturiert erheben | Nur aus öffentlichen Informationen. |

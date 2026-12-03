@@ -2,6 +2,8 @@
 -T
 -n
 -o
+ForkAfterAuthentication=no
+-o
 ControlPath=none
 -o
 ClearAllForwardings=yes

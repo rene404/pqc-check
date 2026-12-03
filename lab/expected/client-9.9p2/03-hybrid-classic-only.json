@@ -1,0 +1,98 @@
+{
+  "fixture": {
+    "client_version": "9.9p2",
+    "scenario": "03-hybrid-classic-only",
+    "raw_log": "lab/runs/client-9.9p2/03-hybrid-classic-only/ssh-vv.log"
+  },
+  "target": {
+    "host": "lab-hybrid",
+    "port": 22,
+    "resolved_ip": "172.30.0.5"
+  },
+  "client": {
+    "version": "OpenSSH_9.9p2",
+    "profile": "classic-only",
+    "mode": "profile",
+    "effective_kexalgorithms": [
+      "curve25519-sha256"
+    ],
+    "strict_host_key_checking": "ask",
+    "known_hosts_state": {
+      "entry_present": true,
+      "types": [
+        "ecdsa-sha2-nistp256",
+        "ssh-ed25519",
+        "ssh-mldsa44-ed25519",
+        "ssh-rsa"
+      ]
+    },
+    "proxy": "none"
+  },
+  "server": {
+    "banner": "OpenSSH_10.6"
+  },
+  "kex": {
+    "algorithm": "curve25519-sha256",
+    "pq_class": "classical",
+    "completed": true
+  },
+  "host_key": {
+    "algorithm": "ssh-ed25519",
+    "pq_class": "classical",
+    "trust": "verified"
+  },
+  "user_auth": "not_evaluated",
+  "events": [
+    "kex_selected",
+    "host_key_verified",
+    "newkeys_sent",
+    "newkeys_received"
+  ],
+  "termination": {
+    "reason": "auth_denied",
+    "source": "log"
+  },
+  "evidence": {
+    "server.banner": [
+      {
+        "line": 24,
+        "text": "debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6"
+      }
+    ],
+    "kex.algorithm": [
+      {
+        "line": 59,
+        "text": "debug1: kex: algorithm: curve25519-sha256"
+      }
+    ],
+    "host_key.algorithm": [
+      {
+        "line": 60,
+        "text": "debug1: kex: host key algorithm: ssh-ed25519"
+      }
+    ],
+    "kex.completed": [
+      {
+        "line": 74,
+        "text": "debug1: SSH2_MSG_NEWKEYS sent"
+      },
+      {
+        "line": 78,
+        "text": "debug1: SSH2_MSG_NEWKEYS received"
+      }
+    ],
+    "host_key.trust": [
+      {
+        "line": 69,
+        "text": "debug1: Host 'lab-hybrid' is known and matches the ED25519 host key."
+      }
+    ],
+    "termination.reason": [
+      {
+        "line": 104,
+        "text": "labuser@lab-hybrid: Permission denied (publickey)."
+      }
+    ]
+  },
+  "missing_evidence": []
+}

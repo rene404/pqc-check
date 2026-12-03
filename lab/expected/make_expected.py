@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Builds lab/expected/client-<v>/<scenario>.json from the raw lab runs.
+
+Usage: python3 lab/expected/make_expected.py [repo-root]
+
+
+Judgement values (class, trust, completed, events, termination) are set by
+hand per scenario below. The script only looks up evidence lines and fails
+if a required line is missing or a forbidden line is present.
+"""
+import json, re, sys
+from pathlib import Path
+
+_args = [a for a in sys.argv[1:] if not a.startswith("--")]
+ROOT = Path(_args[0]) if _args else Path(__file__).resolve().parents[2]
+RUNS = ROOT / "lab/runs"
+OUT = ROOT / "lab/expected"
+
+HYBRID_KEX = {"mlkem768x25519-sha256", "sntrup761x25519-sha512",
+              "sntrup761x25519-sha512@openssh.com"}
+HYBRID_SIG = {"ssh-mldsa44-ed25519"}
+
+# Evidence patterns (regex on whole log line).
+P = {
+    "banner": r"debug1: Remote protocol version .*",
+    "kex_selected": r"debug1: kex: algorithm: (?!\(no match\)).*",
+    "kex_no_match": r"debug1: kex: algorithm: \(no match\)",
+    "unable_negotiate": r"Unable to negotiate with .*",
+    "host_key_alg": r"debug1: kex: host key algorithm: .*",
+    "server_host_key": r"debug1: Server host key: .*",
+    "host_key_verified": r"debug1: Host '.*' is known and matches the .* host key\.",
+    "host_key_unknown_strict": r"No .* host key is known for .* and you have requested strict checking\.",
+    "host_key_changed": r"@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @",
+    "host_key_verification_failed": r"Host key verification failed\.",
+    "host_key_added": r"Warning: Permanently added .* to the list of known hosts\.",
+    "known_hosts_parse_error": r"debug1: .*: parse error in hostkeys file",
+    "newkeys_sent": r"debug1: SSH2_MSG_NEWKEYS sent",
+    "newkeys_received": r"debug1: SSH2_MSG_NEWKEYS received",
+    "pq_warning": r"\*\* WARNING: connection is not using a post-quantum key exchange algorithm\.",
+    "connect_failed": r"ssh: connect to host .* port \d+: .*",
+    "auth_denied": r".*: Permission denied \(.*\)\.",
+    "none_auth_accepted": r'Authenticated to .* using "none"\.',
+}
+
+# Hand-set expectations. kex None = no algorithm selected.
+# trust None = not reached. Per-version overrides in "by_version".
+S = {
+    "01-hybrid-default": dict(kex="DEFAULT", hk="ssh-ed25519", completed=True, trust="verified",
+        events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received"], term="auth_denied"),
+    "02-classic-default": dict(kex="curve25519-sha256", hk="ssh-ed25519", completed=True, trust="verified",
+        events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received"], term="auth_denied",
+        by_version={"10.6p2": dict(events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received", "client_pq_warning"])}),
+    "03-hybrid-classic-only": dict(kex="curve25519-sha256", hk="ssh-ed25519", completed=True, trust="verified",
+        events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received"], term="auth_denied"),
+    "04-classic-pq-only": dict(kex=None, hk=None, completed=False, trust=None,
+        events=["kex_no_match"], term="no_kex_match"),
+    "05-closed-default": dict(kex=None, hk=None, completed=False, trust=None, banner=False,
+        events=[], term="connect_failed"),
+    "06-hybrid-unknown-strict": dict(kex="DEFAULT", hk="ssh-ed25519", completed=False, trust="unknown",
+        events=["kex_selected", "host_key_rejected"], term="host_key_rejected"),
+    "07-hybrid-changed-strict": dict(kex="DEFAULT", hk="ssh-ed25519", completed=False, trust="changed",
+        events=["kex_selected", "host_key_rejected"], term="host_key_rejected"),
+    "08-hybrid-unknown-observe": dict(kex="DEFAULT", hk="ssh-ed25519", completed=True, trust="not_verified_observe_mode",
+        events=["kex_selected", "host_key_added_observe", "newkeys_sent", "newkeys_received"], term="auth_denied"),
+    "09-hybrid-controlmaster": dict(kex="DEFAULT", hk="ssh-ed25519", completed=True, trust="verified",
+        events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received"], term="auth_denied"),
+    "10-noneauth-default": dict(kex="DEFAULT", hk="ssh-ed25519", completed=True, trust="verified",
+        events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received", "none_auth_accepted"], term="timeout"),
+    "11-hybrid-mldsa-known": dict(kex="DEFAULT", hk="ssh-mldsa44-ed25519", completed=True, trust="verified",
+        events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received"], term="auth_denied",
+        by_version={"9.9p2": dict(hk="ssh-ed25519", completed=False, trust="unknown",
+            events=["kex_selected", "host_key_rejected"], term="host_key_rejected")}),
+}
+DEFAULT_KEX = {"10.6p2": "mlkem768x25519-sha256", "9.9p2": "sntrup761x25519-sha512"}
+EVENT_EVIDENCE = {
+    "kex_selected": ["kex_selected"], "kex_no_match": ["kex_no_match", "unable_negotiate"],
+    "host_key_verified": ["host_key_verified"], "newkeys_sent": ["newkeys_sent"],
+    "newkeys_received": ["newkeys_received"], "client_pq_warning": ["pq_warning"],
+    "host_key_added_observe": ["host_key_added"], "none_auth_accepted": ["none_auth_accepted"],
+    "host_key_rejected": ["host_key_verification_failed"],
+}
+ALL_EVENTS = set(EVENT_EVIDENCE)
+
+
+def find(lines, key):
+    rx = re.compile(P[key])
+    return [{"line": i, "text": l} for i, l in enumerate(lines, 1) if rx.fullmatch(l)]
+
+
+def kv(path, sep):
+    d = {}
+    for l in path.read_text().splitlines():
+        k, _, v = l.partition(sep)
+        d.setdefault(k.lower(), v)
+    return d
+
+
+def pq(alg, hybrid):
+    if alg is None:
+        return None
+    return "hybrid_pq" if alg in hybrid else "classical"
+
+
+def build(v, sid, spec):
+    spec = {**spec, **spec.get("by_version", {}).get(v, {})}
+    run = RUNS / f"client-{v}" / sid
+    lines = (run / "ssh-vv.log").read_text().splitlines()
+    G = kv(run / "ssh-G.txt", " ")
+    R = kv(run / "run.txt", "=")
+    kex = DEFAULT_KEX[v] if spec["kex"] == "DEFAULT" else spec["kex"]
+    ev, missing = {}, []
+
+    def need(field, key, expect_text=None):
+        hits = find(lines, key)
+        if not hits:
+            sys.exit(f"{v}/{sid}: missing evidence {key} for {field}")
+        if expect_text and not any(expect_text in h["text"] for h in hits):
+            sys.exit(f"{v}/{sid}: {key} does not contain {expect_text!r}")
+        ev.setdefault(field, []).extend(hits)
+
+    def forbid(key):
+        if find(lines, key):
+            sys.exit(f"{v}/{sid}: unexpected evidence {key}")
+
+    # banner
+    banner = None
+    if spec.get("banner", True):
+        need("server.banner", "banner")
+        banner = ev["server.banner"][0]["text"].split("remote software version ", 1)[1]
+    else:
+        forbid("banner")
+    # kex
+    if kex:
+        need("kex.algorithm", "kex_selected", f"kex: algorithm: {kex}")
+    else:
+        forbid("kex_selected")
+        if spec["term"] == "no_kex_match":
+            need("kex.algorithm", "kex_no_match")
+        else:
+            missing.append({"field": "kex.algorithm", "reason": "no key exchange started"})
+    # host key
+    if spec["hk"]:
+        need("host_key.algorithm", "host_key_alg", f"host key algorithm: {spec['hk']}")
+    else:
+        forbid("host_key_alg")
+        missing.append({"field": "host_key.algorithm", "reason": "key exchange did not reach host key selection"})
+    # completed
+    if spec["completed"]:
+        need("kex.completed", "newkeys_sent"); need("kex.completed", "newkeys_received")
+    else:
+        forbid("newkeys_received")
+    # trust
+    t = spec["trust"]
+    if t == "verified":
+        need("host_key.trust", "host_key_verified")
+    elif t == "changed":
+        need("host_key.trust", "host_key_changed"); need("host_key.trust", "host_key_verification_failed")
+    elif t == "unknown":
+        forbid("host_key_verified"); forbid("host_key_changed")
+        if find(lines, "host_key_unknown_strict"):
+            need("host_key.trust", "host_key_unknown_strict")
+        need("host_key.trust", "host_key_verification_failed")
+        if find(lines, "known_hosts_parse_error"):
+            need("host_key.trust", "known_hosts_parse_error")
+    elif t == "not_verified_observe_mode":
+        forbid("host_key_verified"); need("host_key.trust", "host_key_added")
+    else:
+        forbid("host_key_verified")
+        missing.append({"field": "host_key.trust", "reason": "no host key received"})
+    # events: listed ones must have evidence, others must not
+    for e in sorted(ALL_EVENTS):
+        keys = EVENT_EVIDENCE[e]
+        present = all(find(lines, k) for k in keys)
+        if e in spec["events"] and not present:
+            sys.exit(f"{v}/{sid}: event {e} without evidence")
+        if e not in spec["events"] and present:
+            sys.exit(f"{v}/{sid}: evidence for unlisted event {e}")
+    # termination
+    term = spec["term"]
+    term_src = "log"
+    if term == "auth_denied":
+        need("termination.reason", "auth_denied")
+    elif term == "connect_failed":
+        need("termination.reason", "connect_failed")
+    elif term == "no_kex_match":
+        need("termination.reason", "unable_negotiate")
+    elif term == "host_key_rejected":
+        need("termination.reason", "host_key_verification_failed")
+    elif term == "timeout":
+        term_src = "runner"
+        if R["ssh_exit"] != "124":
+            sys.exit(f"{v}/{sid}: timeout expected, exit {R['ssh_exit']}")
+
+    kh = [l.split()[:2] for l in (run / "known_hosts.before").read_text().splitlines() if l.strip()]
+    target = R["target"]
+    kh_types = sorted({t for h, t in kh if target in h.split(",")})
+    proxy = "proxy_detected" if any(k in G for k in ("proxyjump", "proxycommand")) else "none"
+
+    return {
+        "fixture": {"client_version": v, "scenario": sid, "raw_log": f"lab/runs/client-{v}/{sid}/ssh-vv.log"},
+        "target": {"host": target, "port": int(G["port"]), "resolved_ip": R["resolved_ip"]},
+        "client": {
+            "version": (run / "ssh-V.txt").read_text().split(",")[0].strip(),
+            "profile": R["profile"],
+            "mode": R["mode"],
+            "effective_kexalgorithms": G["kexalgorithms"].split(","),
+            "strict_host_key_checking": G["stricthostkeychecking"],
+            "known_hosts_state": {"entry_present": bool(kh_types), "types": kh_types},
+            "proxy": proxy,
+        },
+        "server": {"banner": banner},
+        "kex": {"algorithm": kex, "pq_class": pq(kex, HYBRID_KEX), "completed": spec["completed"]},
+        "host_key": {"algorithm": spec["hk"], "pq_class": pq(spec["hk"], HYBRID_SIG), "trust": t},
+        "user_auth": "not_evaluated",
+        "events": spec["events"],
+        "termination": {"reason": term, "source": term_src,
+                        **({"ssh_exit": int(R["ssh_exit"])} if term_src == "runner" else {})},
+        "evidence": ev,
+        "missing_evidence": missing,
+    }
+
+
+rows = []
+for v in ("10.6p2", "9.9p2"):
+    for sid, spec in S.items():
+        rep = build(v, sid, spec)
+        p = OUT / f"client-{v}" / f"{sid}.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n")
+        rows.append(rep)
+if "--summary" in sys.argv:
+    print(json.dumps([[r["fixture"]["client_version"], r["fixture"]["scenario"], r["kex"]["algorithm"],
+                   r["kex"]["pq_class"], r["kex"]["completed"], r["host_key"]["algorithm"],
+                   r["host_key"]["pq_class"], r["host_key"]["trust"], r["termination"]["reason"],
+                   r["client"]["strict_host_key_checking"], r["client"]["known_hosts_state"]["types"]] for r in rows]))
+else:
+    print(f"wrote {len(rows)} expected reports")

@@ -25,6 +25,7 @@ debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6
 debug1: compat_banner: match: OpenSSH_10.6 pat OpenSSH* compat 0x04000000
 debug2: fd 3 setting O_NONBLOCK
 debug1: Authenticating to lab-none-auth:22 as 'labuser'
+debug1: <tmp-known-hosts>:12: parse error in hostkeys file
 debug1: load_hostkeys: fopen /etc/ssh/ssh_known_hosts: No such file or directory
 debug1: load_hostkeys: fopen /etc/ssh/ssh_known_hosts2: No such file or directory
 debug1: SSH2_MSG_KEXINIT sent
@@ -44,7 +45,7 @@ debug2: first_kex_follows 0
 debug2: reserved 0 
 debug2: peer server KEXINIT proposal
 debug2: KEX algorithms: mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,ext-info-s,kex-strict-s-v00@openssh.com
-debug2: host key algorithms: ssh-ed25519,ecdsa-sha2-nistp256,rsa-sha2-512,rsa-sha2-256
+debug2: host key algorithms: ssh-ed25519,ecdsa-sha2-nistp256,rsa-sha2-512,rsa-sha2-256,ssh-mldsa44-ed25519
 debug2: ciphers ctos: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
 debug2: ciphers stoc: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
 debug2: MACs ctos: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
@@ -62,10 +63,11 @@ debug1: kex: client->server cipher: chacha20-poly1305@openssh.com MAC: <implicit
 debug1: expecting SSH2_MSG_KEX_ECDH_REPLY
 debug1: SSH2_MSG_KEX_ECDH_REPLY received
 debug1: Server host key: ssh-ed25519 SHA256:3y10dwG5odlXf4e7V0DIDTlklN4aSPzewfqF1Gh8T7M
+debug1: <tmp-known-hosts>:12: parse error in hostkeys file
 debug1: load_hostkeys: fopen /etc/ssh/ssh_known_hosts: No such file or directory
 debug1: load_hostkeys: fopen /etc/ssh/ssh_known_hosts2: No such file or directory
 debug1: Host 'lab-none-auth' is known and matches the ED25519 host key.
-debug1: Found key in <tmp-known-hosts>:7
+debug1: Found key in <tmp-known-hosts>:9
 debug1: ssh_packet_send2_wrapped: resetting send seqnr 3
 debug2: ssh_set_newkeys: mode 1
 debug1: rekey out after 134217728 blocks
@@ -104,6 +106,6 @@ debug1: Entering interactive session.
 debug1: pledge: network
 debug1: pledge: fork
 debug1: client_input_global_request: rtype hostkeys-00@openssh.com want_reply 0
-Transferred: sent 3012, received 3548 bytes, in 9.9 seconds
-Bytes per second: sent 304.0, received 358.1
+Transferred: sent 3012, received 4940 bytes, in 9.9 seconds
+Bytes per second: sent 303.9, received 498.4
 debug1: Exit status 0

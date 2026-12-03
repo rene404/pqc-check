@@ -10,9 +10,10 @@ SERVERS="lab-hybrid lab-classic lab-none-auth"
 for s in $SERVERS; do
   d="$STATE/hostkeys/$s"
   mkdir -p "$d"
-  for t in ed25519 ecdsa rsa; do
-    [ -f "$d/ssh_host_${t}_key" ] || \
-      ssh-keygen -q -t "$t" -N '' -C "$s-lab-host-key" -f "$d/ssh_host_${t}_key"
+  # Same key types as `ssh-keygen -A` in OpenSSH 10.6 (ssh-keygen(1)).
+  for t in ed25519 ecdsa rsa mldsa44-ed25519; do
+    f="$d/ssh_host_$(echo "$t" | tr - _)_key"
+    [ -f "$f" ] || ssh-keygen -q -t "$t" -N '' -C "$s-lab-host-key" -f "$f"
   done
 done
 
@@ -32,12 +33,13 @@ kh_line() { # host pubkey-file
 
 : > "$STATE/known_hosts/all"
 for s in $SERVERS; do
-  for t in ed25519 ecdsa rsa; do
+  for t in ed25519 ecdsa rsa mldsa44_ed25519; do
     kh_line "$s" "$STATE/hostkeys/$s/ssh_host_${t}_key.pub" >> "$STATE/known_hosts/all"
   done
 done
 : > "$STATE/known_hosts/empty"
 kh_line lab-hybrid "$STATE/decoy/ssh_host_ed25519_key.pub" > "$STATE/known_hosts/changed"
+kh_line lab-hybrid "$STATE/hostkeys/lab-hybrid/ssh_host_mldsa44_ed25519_key.pub" > "$STATE/known_hosts/mldsa-only"
 chmod 644 "$STATE"/known_hosts/*
 
 echo "lab state ready"

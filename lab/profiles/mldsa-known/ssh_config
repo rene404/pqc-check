@@ -1,0 +1,6 @@
+# Client profile "mldsa-known": only lab-hybrid's ssh-mldsa44-ed25519 host
+# key is known, so the client moves that algorithm to the front
+# (order_hostkeyalgs() in sshconnect2.c).
+Host *
+    User labuser
+    UserKnownHostsFile /state/known_hosts/mldsa-only

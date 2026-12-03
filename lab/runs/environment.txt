@@ -1,5 +1,0 @@
-image=sha256:bf2fd61d2168cb9ff5e99ec8b83a0bd4e045300fb66a78a72f0c3bfce252c626
-openssh_label=10.6p2
-base_image=debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
-client_ssh_version=OpenSSH_10.6p2, OpenSSL 3.5.9 29 Sep 2026
-docker=29.9.3

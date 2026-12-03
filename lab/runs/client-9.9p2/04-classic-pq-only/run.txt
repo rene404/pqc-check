@@ -1,0 +1,9 @@
+target=lab-classic
+profile=pq-only
+mode=profile
+timeout_seconds=15
+started=2026-12-03T13:49:23Z
+ended=2026-12-03T13:49:23Z
+ssh_exit=255
+resolved_ip=172.30.0.3
+profile_known_hosts_unchanged=yes

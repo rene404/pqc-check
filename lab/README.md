@@ -1,13 +1,16 @@
 # pqc-check lab
 
-Reproducible SSH measurements against local containers. Client and servers run
-the same pinned OpenSSH build; the host's own `ssh` is not involved.
+Reproducible SSH measurements against local containers. The servers run a
+pinned OpenSSH 10.6p2; the client version is selectable, so the same scenarios
+produce fixtures for several client versions. The host's own `ssh` is not
+involved.
 
 ## Pinning
 
 | Item | Value |
 |---|---|
-| OpenSSH | portable 10.6p2, built from source, SHA256 `9ae44872…ae29d5b` (matches the release notes) |
+| OpenSSH servers | portable 10.6p2, built from source |
+| OpenSSH client | any version in `openssh/versions.txt` (currently 10.6p2, 9.9p2); SHA256 of each tarball matches the release notes |
 | Base image | `debian:trixie-slim@sha256:8aa5a7bf…b35b44a0` |
 | Build | `--without` PAM (default), `make install-nokeys` |
 
@@ -26,19 +29,21 @@ is recreated.
 | `scenarios/NN-*.env` | target, profile, mode, the expectation from PLAN.md |
 | `scripts/measure.sh` | one measurement inside the client container |
 | `scripts/run-all.sh` | builds/starts the lab, runs scenarios, copies evidence to `runs/` |
-| `runs/<scenario>/` | raw evidence of the latest run |
+| `openssh/versions.txt` | buildable client versions with tarball SHA256 |
+| `runs/client-<version>/<scenario>/` | raw evidence of the latest run per client version |
 
 `lab-closed` is a running container with nothing listening on port 22.
 
 ## Running
 
 ```bash
-lab/scripts/run-all.sh          # all scenarios
-lab/scripts/run-all.sh 06 07    # selected scenarios
+lab/scripts/run-all.sh                          # all scenarios, client 10.6p2
+lab/scripts/run-all.sh 06 07                    # selected scenarios
+CLIENT_VERSION=9.9p2 lab/scripts/run-all.sh     # other client version
 docker compose -f lab/compose.yaml down -v   # remove lab incl. keys
 ```
 
-Per run, `runs/<scenario>/` contains:
+Per run, `runs/client-<version>/<scenario>/` contains (plus one `environment.txt` per version):
 
 | File | Content |
 |---|---|
@@ -50,9 +55,9 @@ Per run, `runs/<scenario>/` contains:
 | `server.log` | sshd log for the run window (`LogLevel VERBOSE`) |
 | `setup.log` | scenario 09 only: master connection before/after |
 
-## Verified results (OpenSSH 10.6p2, step 3 of the milestone)
+## Verified results, client 10.6p2 (step 3 of the milestone)
 
-Checked by hand against `runs/*/ssh-vv.log`. All ten match the plan.
+Checked by hand against `runs/client-10.6p2/*/ssh-vv.log`. All ten match the plan.
 
 | # | Scenario | Evidence (log lines) | Result |
 |---|---|---|---|
@@ -66,6 +71,22 @@ Checked by hand against `runs/*/ssh-vv.log`. All ten match the plan.
 | 08 | lab-hybrid, unknown-strict, observe | `Warning: Permanently added 'lab-hybrid' (ED25519)…` (into the temp file), NEWKEYS sent + received; `ssh -G`: `stricthostkeychecking accept-new` | completed, not_verified_observe_mode |
 | 09 | lab-hybrid, controlmaster | `setup.log`: `Master running` before and after; measurement log has its own `kex: algorithm: mlkem768x25519-sha256` + NEWKEYS, no mux lines | new KEX despite master |
 | 10 | lab-none-auth, default | `Authenticated to lab-none-auth ([…]:22) using "none".`; `run.txt`: exit 124, killed by timeout after 10 s | none_auth_accepted, termination timeout |
+
+## Verified results, client 9.9p2
+
+Checked by hand against `runs/client-9.9p2/*/ssh-vv.log`. Same outcome as 10.6p2
+in every scenario except the selected algorithm: the 9.9p2 default
+`KexAlgorithms` starts with `sntrup761x25519-sha512` (`myproposal.h`;
+`mlkem768x25519-sha256` is supported but only third), so against `lab-hybrid`
+the client negotiates sntrup, not ML-KEM.
+
+| # | Difference to 10.6p2 |
+|---|---|
+| 01, 06–10 | `kex: algorithm: sntrup761x25519-sha512` instead of `mlkem768x25519-sha256` (still hybrid_pq) |
+| 02 | no PQ warning (`WarnWeakCrypto` does not exist before 10.1) |
+| 03, 04, 05 | identical |
+
+The log lines used above are textually identical in both versions' source.
 
 The source references behind these expectations (10.6p2): `kex.c:906/925`
 (`kex:` lines), `kex.c:433/568` (NEWKEYS), `kexgen.c:171` host key verification
@@ -83,8 +104,13 @@ before `kexgen.c:237` NEWKEYS sent, `auth2-none.c` + `auth-passwd.c` (none auth)
 3. **`ControlPath=none` is invisible in `ssh -G`.** `dump_cfg_string` skips
    unset strings, so the line is missing instead of showing `none`. The report
    should take the measurement options from the arguments, not from `ssh -G`.
-4. **`ssh -G` output changed in 10.6** (release notes: "fix case for ssh -G
-   option output; bz4005"). Not yet checked what exactly changed; match keys
-   case-insensitively until fixtures from older versions exist.
+4. **`ssh -G` key case differs between versions.** 9.9p2 prints
+   `canonicalizePermittedcnames`, 10.6p2 `canonicalizepermittedcnames`
+   (release notes 10.6: "fix case for ssh -G option output; bz4005"). Match
+   keys case-insensitively. 9.9p2 also has no `warnweakcrypto` and no
+   `revokedhostkeys` line (unset). Missing keys are normal.
+6. **Hybrid PQ is more than ML-KEM.** `sntrup761x25519-sha512` (and the
+   `@openssh.com` alias) is hybrid_pq too and is what 9.9p2 clients pick
+   by default. The classification needs an explicit list of names.
 5. `Remote protocol version 2.0, remote software version OpenSSH_10.6` is the
    banner line; host key fingerprint is in `Server host key:`.

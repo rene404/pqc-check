@@ -1,8 +1,9 @@
 # pqc-check – Plan v0.1 (nur SSH)
 
-Stand: 2026-12-03. Status: Labor steht (OpenSSH 10.6p2), zehn Läufe mit Rohlogs
-in `lab/runs/`, Erwartungen manuell geprüft (Meilenstein-Schritte 1–3). Parser
-noch nicht begonnen.
+Stand: 2026-12-03. Status: Labor steht (Server 10.6p2, Clients 10.6p2 und
+9.9p2), je zehn Läufe mit Rohlogs in `lab/runs/client-<version>/`,
+Erwartungen manuell geprüft (Meilenstein-Schritte 1–3). Parser noch nicht
+begonnen.
 
 ## Zweck
 
@@ -137,10 +138,12 @@ Parser zusätzlich mit Log-Fixtures mehrerer OpenSSH-Versionen testen
 - **`ControlPath=none` fehlt in `ssh -G`** (`dump_cfg_string` überspringt
   ungesetzte Werte). Messoptionen im Bericht aus den Argumenten, nicht aus
   `ssh -G`.
-- **`ssh -G`-Ausgabe in 10.6 geändert** (Release Notes: „fix case for ssh -G
-  option output; bz4005“). Noch nicht geprüft, was genau; Schlüssel
-  case-insensitiv vergleichen, Fixtures älterer Versionen (z. B. 9.9p2,
-  10.0p2) nötig.
+- **`ssh -G`-Schlüssel je Version unterschiedlich geschrieben:** 9.9p2 gibt
+  `canonicalizePermittedcnames` aus, 10.6p2 klein (bz4005). Case-insensitiv
+  vergleichen; fehlende Schlüssel (z. B. `warnweakcrypto` vor 10.1) sind normal.
+- **Client 9.9p2 handelt gegen denselben Server `sntrup761x25519-sha512` aus**,
+  nicht ML-KEM (Standardliste beginnt mit sntrup). Ebenfalls hybrid_pq; die
+  Klassifizierung braucht eine explizite Namensliste.
 
 ## Nicht in v0.1
 

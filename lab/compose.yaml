@@ -1,4 +1,4 @@
-# pqc-check lab: pinned OpenSSH client and servers on an isolated network.
+# pqc-check lab: pinned OpenSSH servers (10.6p2) and client on an isolated network.
 name: pqc-lab
 
 x-openssh: &openssh
@@ -41,8 +41,17 @@ services:
     <<: *openssh
     command: ["sleep", "infinity"]
 
+  # Client version is selectable (CLIENT_VERSION/CLIENT_SHA256, set by
+  # scripts/run-all.sh from openssh/versions.txt); servers stay on 10.6p2.
   client:
     <<: *openssh
+    image: pqc-lab/openssh:${CLIENT_VERSION:-10.6p2}
+    build:
+      context: .
+      dockerfile: openssh/Dockerfile
+      args:
+        OPENSSH_VERSION: "${CLIENT_VERSION:-10.6p2}"
+        OPENSSH_SHA256: "${CLIENT_SHA256:-9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b}"
     command: ["sleep", "infinity"]
     depends_on: [lab-hybrid, lab-classic, lab-none-auth, lab-closed]
 

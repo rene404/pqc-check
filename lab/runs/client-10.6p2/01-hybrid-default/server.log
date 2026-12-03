@@ -1,0 +1,2 @@
+Connection from 172.30.0.6 port 60818 on 172.30.0.5 port 22 rdomain ""
+Connection closed by authenticating user labuser 172.30.0.6 port 60818 [preauth]

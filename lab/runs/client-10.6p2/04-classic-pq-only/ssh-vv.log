@@ -22,7 +22,7 @@ debug1: no pubkey loaded from /root/.ssh/id_mldsa44_ed25519
 debug1: identity file /root/.ssh/id_mldsa44_ed25519 type -1
 debug1: no identity pubkey loaded from /root/.ssh/id_mldsa44_ed25519
 debug2: resolving "lab-classic" port 22
-debug1: Connecting to lab-classic [172.30.0.3] port 22.
+debug1: Connecting to lab-classic [172.30.0.4] port 22.
 debug2: fd 3 setting O_NONBLOCK
 debug1: fd 3 clearing O_NONBLOCK
 debug1: Connection established.
@@ -62,4 +62,4 @@ debug2: languages stoc:
 debug2: first_kex_follows 0 
 debug2: reserved 0 
 debug1: kex: algorithm: (no match)
-Unable to negotiate with 172.30.0.3 port 22: no matching key exchange method found. Their offer: curve25519-sha256,ext-info-s,kex-strict-s-v00@openssh.com
+Unable to negotiate with 172.30.0.4 port 22: no matching key exchange method found. Their offer: curve25519-sha256,ext-info-s,kex-strict-s-v00@openssh.com

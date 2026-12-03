@@ -22,7 +22,7 @@ debug1: no pubkey loaded from /root/.ssh/id_mldsa44_ed25519
 debug1: identity file /root/.ssh/id_mldsa44_ed25519 type -1
 debug1: no identity pubkey loaded from /root/.ssh/id_mldsa44_ed25519
 debug2: resolving "lab-none-auth" port 22
-debug1: Connecting to lab-none-auth [172.30.0.4] port 22.
+debug1: Connecting to lab-none-auth [172.30.0.5] port 22.
 debug2: fd 3 setting O_NONBLOCK
 debug1: fd 3 clearing O_NONBLOCK
 debug1: Connection established.
@@ -103,7 +103,7 @@ debug2: service_accept: ssh-userauth
 debug1: SSH2_MSG_SERVICE_ACCEPT received
 debug1: SSH2_MSG_EXT_INFO received
 debug1: kex_ext_info_client_parse: server-sig-algs=<ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256,ssh-mldsa44-ed25519,webauthn-sk-ecdsa-sha2-nistp256@openssh.com>
-Authenticated to lab-none-auth ([172.30.0.4]:22) using "none".
+Authenticated to lab-none-auth ([172.30.0.5]:22) using "none".
 debug1: Requesting no-more-sessions@openssh.com
 debug1: Entering interactive session.
 debug1: pledge: network
@@ -112,5 +112,5 @@ debug2: client_loop: session QoS is now interactive
 debug2: fd 3 setting TCP_NODELAY
 debug1: client_input_global_request: rtype hostkeys-00@openssh.com want_reply 0
 Transferred: sent 3180, received 4988 bytes, in 9.9 seconds
-Bytes per second: sent 319.8, received 501.7
+Bytes per second: sent 322.0, received 505.0
 debug1: Exit status 0

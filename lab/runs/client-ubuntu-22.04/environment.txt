@@ -1,0 +1,8 @@
+client_image=sha256:6b09fc421e3ba9d6c937fca8b334a3ac445c5314166cd6c13880e2845647fc9e
+client_openssh=ubuntu-22.04 distribution build, base_image=ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+client_package=openssh-client 1:8.9p1-3ubuntu0.18
+server_image=sha256:8dd722e5f712dcd821f74156864a2f54c7a448b590c0cb06f8ec73a69e4e7d48
+server_openssh=10.6p2
+base_image=debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+client_ssh_version=OpenSSH_8.9p1 Ubuntu-3ubuntu0.18, OpenSSL 3.0.2 15 Mar 2022
+docker=29.9.3

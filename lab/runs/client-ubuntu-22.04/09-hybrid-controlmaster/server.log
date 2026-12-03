@@ -1,0 +1,13 @@
+Connection from 172.30.0.6 port 34642 on 172.30.0.4 port 22 rdomain ""
+WARNING: connection from 172.30.0.6 port 34642 is not using a post-quantum key exchange algorithm: "curve25519-sha256" [preauth]
+Accepted key ED25519 SHA256:e+L38wCD4NmWIUY7PYwTEeQKSA2tzCJIs4Is4K8wAu4 found at /state/client/authorized_keys:1
+Postponed publickey for labuser from 172.30.0.6 port 34642 ssh2 [preauth]
+Accepted key ED25519 SHA256:e+L38wCD4NmWIUY7PYwTEeQKSA2tzCJIs4Is4K8wAu4 found at /state/client/authorized_keys:1
+Accepted publickey for labuser from 172.30.0.6 port 34642 ssh2: ED25519 SHA256:e+L38wCD4NmWIUY7PYwTEeQKSA2tzCJIs4Is4K8wAu4
+User child is on pid 21
+Connection from 172.30.0.6 port 34656 on 172.30.0.4 port 22 rdomain ""
+WARNING: connection from 172.30.0.6 port 34656 is not using a post-quantum key exchange algorithm: "curve25519-sha256" [preauth]
+Connection closed by authenticating user labuser 172.30.0.6 port 34656 [preauth]
+srclimit_penalise: ipv4: new 172.30.0.6/32 deferred penalty of 1.000 seconds for penalty: connections without attempting authentication
+Received disconnect from 172.30.0.6 port 34642:11: disconnected by user
+Disconnected from user labuser 172.30.0.6 port 34642

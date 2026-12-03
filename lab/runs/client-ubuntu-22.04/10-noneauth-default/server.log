@@ -1,0 +1,6 @@
+Connection from 172.30.0.6 port 54996 on 172.30.0.5 port 22 rdomain ""
+WARNING: connection from 172.30.0.6 port 54996 is not using a post-quantum key exchange algorithm: "curve25519-sha256" [preauth]
+Accepted none for labuser from 172.30.0.6 port 54996 ssh2
+User child is on pid 16
+Received disconnect from 172.30.0.6 port 54996:11: disconnected by user
+Disconnected from user labuser 172.30.0.6 port 54996

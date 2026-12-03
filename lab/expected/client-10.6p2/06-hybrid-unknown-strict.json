@@ -7,7 +7,7 @@
   "target": {
     "host": "lab-hybrid",
     "port": 22,
-    "resolved_ip": "172.30.0.5"
+    "resolved_ip": "172.30.0.3"
   },
   "client": {
     "version": "OpenSSH_10.6p2",

@@ -37,7 +37,7 @@ P = {
     "newkeys_sent": r"debug1: SSH2_MSG_NEWKEYS sent",
     "newkeys_received": r"debug1: SSH2_MSG_NEWKEYS received",
     "pq_warning": r"\*\* WARNING: connection is not using a post-quantum key exchange algorithm\.",
-    "connect_failed": r"ssh: connect to host .* port \d+: .*",
+    "connect_failed": r"ssh: connect to host .* port \d+: .*|\S+: Could not resolve hostname .*",
     "auth_denied": r".*: Permission denied \(.*\)\.",
     "none_auth_accepted": r'Authenticated to .* using "none"\.',
 }
@@ -68,20 +68,30 @@ S = {
         events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received", "none_auth_accepted"], term="timeout"),
     "11-hybrid-mldsa-known": dict(kex="DEFAULT", hk="ssh-mldsa44-ed25519", completed=True, trust="verified",
         events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received"], term="auth_denied",
-        by_version={"9.9p2": dict(hk="ssh-ed25519", completed=False, trust="unknown",
-            events=["kex_selected", "host_key_rejected"], term="host_key_rejected")}),
+        by_version={v: dict(hk="ssh-ed25519", completed=False, trust="unknown",
+            events=["kex_selected", "host_key_rejected"], term="host_key_rejected")
+            for v in ("9.9p2", "ubuntu-22.04", "ubuntu-24.04")}),
     # 12/13: client 10.6p2 only (9.9p2 does not know ssh-mldsa44-ed25519).
     "12-hybrid-mldsa-preferred": dict(kex="DEFAULT", hk="ssh-mldsa44-ed25519", completed=True, trust="verified",
         events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received"], term="auth_denied"),
     "13-hybrid-mldsa-preferred-ed25519-known": dict(kex="DEFAULT", hk="ssh-mldsa44-ed25519", completed=False, trust="changed",
         events=["kex_selected", "host_key_rejected"], term="host_key_rejected"),
+    # Unknown key accepted by the profile (accept-new): trust stays unknown.
+    "14-hybrid-unknown-accept-new": dict(kex="DEFAULT", hk="ssh-ed25519", completed=True, trust="unknown",
+        events=["kex_selected", "host_key_added", "newkeys_sent", "newkeys_received"], term="auth_denied"),
+    "15-unresolvable-default": dict(kex=None, hk=None, completed=False, trust=None, banner=False,
+        events=[], term="connect_failed"),
 }
-DEFAULT_KEX = {"10.6p2": "mlkem768x25519-sha256", "9.9p2": "sntrup761x25519-sha512"}
+DEFAULT_KEX = {"10.6p2": "mlkem768x25519-sha256", "9.9p2": "sntrup761x25519-sha512",
+               "ubuntu-24.04": "sntrup761x25519-sha512@openssh.com",
+               "ubuntu-22.04": "curve25519-sha256"}
+VERSIONS = list(DEFAULT_KEX)
 EVENT_EVIDENCE = {
     "kex_selected": ["kex_selected"], "kex_no_match": ["kex_no_match", "unable_negotiate"],
     "host_key_verified": ["host_key_verified"], "newkeys_sent": ["newkeys_sent"],
     "newkeys_received": ["newkeys_received"], "client_pq_warning": ["pq_warning"],
-    "host_key_added_observe": ["host_key_added"], "none_auth_accepted": ["none_auth_accepted"],
+    "host_key_added_observe": ["host_key_added"], "host_key_added": ["host_key_added"],
+    "none_auth_accepted": ["none_auth_accepted"],
     "host_key_rejected": ["host_key_verification_failed"],
 }
 ALL_EVENTS = set(EVENT_EVIDENCE)
@@ -96,7 +106,7 @@ def scenario_clients(sid):
     """Client versions a scenario runs on: CLIENTS= in its .env, else all."""
     env = ROOT / "lab" / "scenarios" / f"{sid}.env"
     m = re.search(r'^CLIENTS="?([^"\n]*)"?', env.read_text(), re.M)
-    return m[1].split() if m else ["10.6p2", "9.9p2"]
+    return m[1].split() if m else VERSIONS
 
 
 def kv(path, sep):
@@ -167,6 +177,10 @@ def build(v, sid, spec):
         need("host_key.trust", "host_key_verified")
     elif t == "changed":
         need("host_key.trust", "host_key_changed"); need("host_key.trust", "host_key_verification_failed")
+    elif t == "unknown" and spec["completed"]:
+        # accept-new in the profile: the unknown key was added, not verified.
+        forbid("host_key_verified"); forbid("host_key_changed")
+        need("host_key.trust", "host_key_added")
     elif t == "unknown":
         forbid("host_key_verified"); forbid("host_key_changed")
         if find(lines, "host_key_unknown_strict"):
@@ -181,6 +195,9 @@ def build(v, sid, spec):
         missing.append({"field": "host_key.trust", "reason": "no host key received"})
     # events: listed ones must have evidence, others must not
     for e in sorted(ALL_EVENTS):
+        # The same log line is host_key_added_observe in observe mode.
+        if e == ("host_key_added" if R["mode"] == "observe" else "host_key_added_observe"):
+            continue
         keys = EVENT_EVIDENCE[e]
         present = all(find(lines, k) for k in keys)
         if e in spec["events"] and not present:
@@ -210,7 +227,7 @@ def build(v, sid, spec):
 
     return {
         "fixture": {"client_version": v, "scenario": sid, "raw_log": f"lab/runs/client-{v}/{sid}/ssh-vv.log"},
-        "target": {"host": target, "port": int(G["port"]), "resolved_ip": R["resolved_ip"]},
+        "target": {"host": target, "port": int(G["port"]), "resolved_ip": R["resolved_ip"] or None},
         "client": {
             "version": (run / "ssh-V.txt").read_text().split(",")[0].strip(),
             "profile": R["profile"],
@@ -233,7 +250,7 @@ def build(v, sid, spec):
 
 
 rows = []
-for v in ("10.6p2", "9.9p2"):
+for v in VERSIONS:
     for sid, spec in S.items():
         if v not in scenario_clients(sid):
             continue  # scenario limited to other client versions (CLIENTS=)

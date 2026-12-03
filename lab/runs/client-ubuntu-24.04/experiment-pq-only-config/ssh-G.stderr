@@ -1,0 +1,3 @@
+Unsupported KEX algorithm "mlkem768x25519-sha256"
+/lab/profiles/pq-only/ssh_config line 5: Bad SSH2 KexAlgorithms 'mlkem768x25519-sha256,sntrup761x25519-sha512'.
+/lab/profiles/pq-only/ssh_config: terminating, 1 bad configuration options

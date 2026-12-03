@@ -1,0 +1,104 @@
+{
+  "fixture": {
+    "client_version": "10.6p2",
+    "scenario": "14-hybrid-unknown-accept-new",
+    "raw_log": "lab/runs/client-10.6p2/14-hybrid-unknown-accept-new/ssh-vv.log"
+  },
+  "target": {
+    "host": "lab-hybrid",
+    "port": 22,
+    "resolved_ip": "172.30.0.3"
+  },
+  "client": {
+    "version": "OpenSSH_10.6p2",
+    "profile": "unknown-accept-new",
+    "mode": "profile",
+    "effective_kexalgorithms": [
+      "mlkem768x25519-sha256",
+      "sntrup761x25519-sha512",
+      "sntrup761x25519-sha512@openssh.com",
+      "curve25519-sha256",
+      "curve25519-sha256@libssh.org",
+      "ecdh-sha2-nistp256",
+      "ecdh-sha2-nistp384",
+      "ecdh-sha2-nistp521",
+      "diffie-hellman-group-exchange-sha256",
+      "diffie-hellman-group16-sha512",
+      "diffie-hellman-group18-sha512",
+      "diffie-hellman-group14-sha256"
+    ],
+    "strict_host_key_checking": "accept-new",
+    "known_hosts_state": {
+      "entry_present": false,
+      "types": []
+    },
+    "proxy": "none"
+  },
+  "server": {
+    "banner": "OpenSSH_10.6"
+  },
+  "kex": {
+    "algorithm": "mlkem768x25519-sha256",
+    "pq_class": "hybrid_pq",
+    "completed": true
+  },
+  "host_key": {
+    "algorithm": "ssh-ed25519",
+    "pq_class": "classical",
+    "trust": "unknown"
+  },
+  "user_auth": "not_evaluated",
+  "events": [
+    "kex_selected",
+    "host_key_added",
+    "newkeys_sent",
+    "newkeys_received"
+  ],
+  "termination": {
+    "reason": "auth_denied",
+    "source": "log"
+  },
+  "evidence": {
+    "server.banner": [
+      {
+        "line": 30,
+        "text": "debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6"
+      }
+    ],
+    "kex.algorithm": [
+      {
+        "line": 64,
+        "text": "debug1: kex: algorithm: mlkem768x25519-sha256"
+      }
+    ],
+    "host_key.algorithm": [
+      {
+        "line": 65,
+        "text": "debug1: kex: host key algorithm: ssh-ed25519"
+      }
+    ],
+    "kex.completed": [
+      {
+        "line": 77,
+        "text": "debug1: SSH2_MSG_NEWKEYS sent"
+      },
+      {
+        "line": 81,
+        "text": "debug1: SSH2_MSG_NEWKEYS received"
+      }
+    ],
+    "host_key.trust": [
+      {
+        "line": 73,
+        "text": "Warning: Permanently added 'lab-hybrid' (ED25519) to the list of known hosts."
+      }
+    ],
+    "termination.reason": [
+      {
+        "line": 107,
+        "text": "labuser@lab-hybrid: Permission denied (publickey)."
+      }
+    ]
+  },
+  "missing_evidence": []
+}

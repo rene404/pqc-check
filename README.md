@@ -2,20 +2,70 @@
 
 **Supported is not used.** pqc-check shows which cryptography a new SSH
 connection *actually negotiates* with your real OpenSSH client and its
-effective configuration, and records the log lines that prove it.
+effective configuration – and records the log lines that prove it.
 
-- `ssh-audit` shows what a **server offers**, using its own SSH
-  implementation.
+Status: v0.1 in development, SSH only. Scope and decisions: [PLAN.md](PLAN.md).
+
+## Why
+
+A server that supports post-quantum key exchange does not mean your
+connection uses it. From the lab in this repository (server OpenSSH 10.6p2
+with ML-KEM support and an ML-DSA host key in every scenario):
+
+| Client and profile | Key exchange | Host key |
+|---|---|---|
+| OpenSSH 10.6p2, defaults | `mlkem768x25519-sha256` (hybrid PQ) | `ssh-ed25519` (classical) |
+| OpenSSH 9.9p2, defaults | `sntrup761x25519-sha512` (hybrid PQ) | `ssh-ed25519` (classical) |
+| OpenSSH 10.6p2, `KexAlgorithms curve25519-sha256` | `curve25519-sha256` (classical), **no warning** | `ssh-ed25519` (classical) |
+| OpenSSH 10.6p2, only the ML-DSA host key in known_hosts | `mlkem768x25519-sha256` (hybrid PQ) | `ssh-mldsa44-ed25519` (hybrid PQ) |
+
+The same server, four different results – decided by the client, its
+configuration and its known_hosts. Details: [lab/README.md](lab/README.md).
+
+## How it differs
+
+- [ssh-audit](https://github.com/jtesta/ssh-audit) shows what a **server
+  offers**, using its own SSH implementation.
 - pqc-check runs **your `ssh`** with **your configuration** and reports what
-  this client and this server agreed on: key exchange (hybrid post-quantum or
-  classical), host key algorithm, host key trust, and why the run ended.
+  this client and this server agreed on for one new connection.
 
-Status: v0.1 in development (SSH only). See [PLAN.md](PLAN.md).
+## Install
+
+Requires Python 3.10+ and an OpenSSH client. No other dependencies.
+
+```bash
+pip install .                 # provides the pqc-check command
+python3 -m pqc_check --help   # or run it from the source tree
+```
+
+## Usage
+
+```
+pqc-check ssh [-F config] [-o Option=value ...] [-p port] [--profile NAME]
+              [--mode profile|observe] [--timeout S] [--connect-timeout S]
+              [--ssh PATH] [--json] [--raw-dir DIR]
+              [user@]host
+```
+
+| Option | Meaning |
+|---|---|
+| `-F`, `-o`, `-p` | The client profile, passed to `ssh` exactly as given. Without them, your normal configuration applies. |
+| `--profile NAME` | Label for the profile in the report (default `default`). |
+| `--mode profile` | Default. Host key trust as configured (copy of your known_hosts). |
+| `--mode observe` | All trust sources isolated; any host key is accepted into a fresh temporary file and reported as `not_verified_observe_mode`. Use it to see the negotiation with hosts you have not verified yet. |
+| `--timeout`, `--connect-timeout` | Stop the run after S seconds (default 15); ssh `ConnectTimeout` (default 5). |
+| `--ssh PATH` | Measure another ssh binary (default: `ssh` in `PATH`). |
+| `--json` | Print the full JSON report instead of the table. |
+| `--raw-dir DIR` | Write raw `ssh -G` / `ssh -vv` output, arguments and `report.json` to a new directory (never overwritten). |
+
+Exit codes: `0` measurement done (whatever its result), `1` ssh not found or
+`ssh -G` failed, `2` invalid arguments or `--raw-dir` exists.
 
 ## Example
 
 ```
 $ pqc-check ssh -F lab/profiles/default/ssh_config lab-hybrid
+pqc-check ssh  2026-12-03T14:06:31Z
 
 Target         lab-hybrid:22 (172.30.0.5)
 Client         OpenSSH_9.9p2, profile default, mode profile
@@ -23,53 +73,85 @@ Server         OpenSSH_10.6
 Key exchange   sntrup761x25519-sha512  [hybrid_pq]  completed
 Host key       ssh-ed25519  [classical]  trust: verified
 Known hosts    ecdsa-sha2-nistp256, ssh-ed25519, ssh-mldsa44-ed25519, ssh-rsa
-...
+StrictHostKey  ask
+Proxy          none
+User auth      not evaluated
+Events         kex_selected, host_key_verified, newkeys_sent, newkeys_received
+Ended          auth_denied (source: log)
+
 Evidence (ssh -vv log line)
+     24  debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6
      59  debug1: kex: algorithm: sntrup761x25519-sha512
      60  debug1: kex: host key algorithm: ssh-ed25519
      69  debug1: Host 'lab-hybrid' is known and matches the ED25519 host key.
+     74  debug1: SSH2_MSG_NEWKEYS sent
+     78  debug1: SSH2_MSG_NEWKEYS received
+    104  labuser@lab-hybrid: Permission denied (publickey).
 ```
 
-The server supports ML-KEM and an ML-DSA host key; this client still
-negotiated sntrup761 and authenticated the host with Ed25519.
+`auth_denied` is the expected end: pqc-check offers no credentials.
 
-## Usage
+## Reading the report
 
-Requires Python 3.10+ and an OpenSSH client. No other dependencies.
+| Field | Meaning |
+|---|---|
+| `kex.algorithm`, `kex.pq_class` | Selected key exchange (`kex: algorithm:` line) and its class: `hybrid_pq`, `classical` or `unknown`. |
+| `kex.completed` | `SSH2_MSG_NEWKEYS` sent **and** received – the keys from this exchange are in use. |
+| `host_key.algorithm`, `host_key.pq_class` | Algorithm the server authenticated itself with in **this** connection. |
+| `host_key.trust` | `verified`, `unknown`, `changed` or `not_verified_observe_mode`. Independent of the algorithm class. |
+| `events` | What was observed, in log order, e.g. `none_auth_accepted`. |
+| `termination` | Why the run ended (`auth_denied`, `host_key_rejected`, `no_kex_match`, `connect_failed`, `timeout`, `not_measured`, `unknown`) and whether the log or pqc-check itself saw it. |
+| `evidence` / `missing_evidence` | Log lines (with line numbers) behind each value; values a run could not provide are `null` with a reason. |
 
-```bash
-pip install .            # or: python3 -m pqc_check ...
-pqc-check ssh [-F config] [-o Option=value ...] [-p port] [--profile NAME]
-              [--mode profile|observe] [--timeout S] [--json] [--raw-dir DIR]
-              [user@]host
-```
+Classes come from explicit name lists ([pqc_check/algorithms.py](pqc_check/algorithms.py));
+a name not on a list is `unknown`, never guessed. `hybrid_pq` means a hybrid
+of a post-quantum and a classical scheme, as used by OpenSSH.
 
-- `-F`, `-o`, `-p` describe the client profile, exactly as for `ssh`.
-- `--mode profile` (default): host key trust as configured.
-  `--mode observe`: all trust sources isolated; any host key is accepted into
-  a fresh temporary file and reported as `not_verified_observe_mode`.
-- `--json` prints the full report; `--raw-dir` keeps the raw `ssh -G` /
-  `ssh -vv` output next to `report.json`.
+## What it does to your system
 
-## What it does – and does not do
+- **Runs your `ssh` three times** (plus `ssh -V`): `ssh -G` with your profile
+  (to find the known_hosts files), then `ssh -G` and `ssh -vv` with identical
+  arguments:
+  fixed measurement options first (the first value wins, ssh_config(5)), then
+  your profile options.
+- **Writes none of your files.** known_hosts is copied into a temporary file
+  per run (deleted afterwards); `UpdateHostKeys=no`; `ControlPath=none`, so no
+  connection sharing in either direction; `PermitLocalCommand=no`.
+- **Offers no credentials:** `PreferredAuthentications=none`, public key,
+  password, keyboard-interactive, GSSAPI and host-based authentication off,
+  `IdentityAgent=none`, `BatchMode=yes`.
+- **Commands from your configuration still run.** `Match exec` commands are
+  executed by every `ssh` invocation (three times per measurement), and in
+  `profile` mode a configured `KnownHostsCommand` runs as it would for a
+  normal connection. pqc-check does not filter your configuration.
+- **ProxyJump / ProxyCommand** are detected via `ssh -G`; the connection is
+  then **not** measured (`termination.reason = not_measured`).
 
-- Runs `ssh -G` and `ssh -vv` with identical arguments: fixed measurement
-  options first (they win, ssh_config(5)), then your profile options.
-- Never modifies your files: known_hosts is copied into a temporary file per
-  run, `UpdateHostKeys=no`, no connection sharing (`ControlPath=none`).
-- Offers no keys or passwords (`PreferredAuthentications=none`, agent off).
-  User authentication is **not evaluated**.
-- ProxyJump/ProxyCommand: detected, not measured (v0.1).
-- The OpenSSH debug log is not a stable interface. The parser is tested
-  against raw logs of OpenSSH 9.9p2 and 10.6p2 from the lab.
+## Limits
+
+- **One connection, one moment.** The result holds for this client, profile
+  and server at the time of the run. Behind a load balancer, another server
+  may answer the next time.
+- **User authentication is not evaluated** – which key types your client
+  would offer, and with which signature algorithm, is out of scope.
+- **The OpenSSH debug log is not a stable interface.** The parser is tested
+  against raw logs of OpenSSH 9.9p2 and 10.6p2. On other versions it reports
+  `unknown` or `missing_evidence` rather than guessing; please report such
+  cases with the `--raw-dir` output.
+- **Builds differ.** A build without GSSAPI prints
+  `Unsupported option "gssapiauthentication"`; this is expected and harmless.
+- **Hybrid PQ is a property of the negotiated algorithm, not a guarantee** for
+  the whole connection or the systems behind it.
 
 ## Lab and tests
 
-`lab/` holds a Docker lab with pinned OpenSSH builds, eleven scenarios, the
-raw logs and the approved expected reports. See [lab/README.md](lab/README.md).
+`lab/` contains a Docker lab with pinned, checksum-verified OpenSSH builds,
+eleven scenarios, the raw logs per client version and the approved expected
+reports that serve as test fixtures. See [lab/README.md](lab/README.md).
 
 ```bash
-python3 -m unittest discover -s tests -t .     # parser, CLI, known_hosts
-lab/scripts/run-all.sh                          # re-record raw logs
-lab/scripts/cli-e2e.py                          # CLI against the live lab
+python3 -m unittest discover -s tests -t .           # parser, CLI, known_hosts (no Docker)
+lab/scripts/run-all.sh                                # re-record raw logs (client 10.6p2)
+CLIENT_VERSION=9.9p2 lab/scripts/run-all.sh           # ... with client 9.9p2
+lab/scripts/cli-e2e.py                                # CLI against the live lab
 ```

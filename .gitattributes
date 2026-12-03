@@ -1,0 +1,4 @@
+# Raw lab evidence and the expected reports derived from it are generated:
+# collapsed in diffs and left out of the language statistics.
+lab/runs/** linguist-generated=true
+lab/expected/client-*/** linguist-generated=true

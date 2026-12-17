@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- JSON report: new first field `schema_version` (`1.0.0`), versioned
+  separately from the tool; rules in the README ("Report format versions").
+  Reports without it are from 0.1.0/0.1.1.
 - `--raw-dir`: directory `0700`, files `0600`.
 - `--raw-dir`: `known_hosts.before`/`.after` hold only the lines ssh looks up
   for the target (HostKeyAlias, or HostName with port; the address too with

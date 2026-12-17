@@ -115,6 +115,21 @@ Classes come from explicit name lists ([pqc_check/algorithms.py](pqc_check/algor
 a name not on a list is `unknown`, never guessed. `hybrid_pq` means a hybrid
 of a post-quantum and a classical scheme, as used by OpenSSH.
 
+### Report format versions
+
+`schema_version` (first field of the JSON report, from 0.1.2 on, starting at
+`1.0.0`) versions the report format, independently of `tool.version`:
+
+- **major**: a field or value is removed, renamed or changes its meaning;
+- **minor**: a new field, or a new value for a field with a fixed set of
+  values (`termination.reason`, `events`, `trust`, `pq_class`, ...);
+- **patch**: no change to fields or values (e.g. a parser fix).
+
+New values can break code that expects only the values it knows: treat an
+unknown value as unknown, not as an error. Reports without `schema_version`
+come from 0.1.0/0.1.1 (legacy). The [CHANGELOG](CHANGELOG.md) marks changes
+to the format with **Changed values**.
+
 ## What it does to your system
 
 - **Runs your `ssh` three times** (plus `ssh -V`): `ssh -G` with your profile

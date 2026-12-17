@@ -176,6 +176,24 @@ Source builds in these runs use OpenSSL 3.5.10 (rebuilt image); scenarios
 01–15 were recorded with 3.5.9. The negotiation does not depend on it; each
 new run directory has its own `environment.txt`.
 
+## Several addresses (scenario 18), all four clients
+
+`lab-multi` resolves to two addresses (`extra_hosts` of the client, in this
+order): `lab-closed` (.14, nothing listening) and `lab-hybrid` (.10).
+`run-all.sh` checks the order in the log (`EXPECT_ADDRESSES` in the scenario)
+and stops if ssh did not try the first address, fail, and then connect to the
+second; it records the address from Docker as `lab_connected_ip` in
+`run.txt`. ssh tries each address in a loop (`sshconnect.c:522` in 10.6p2,
+`:485` in 8.9p1) and logs a failure per address (`:541`/`:504`) before
+`Connection established.` (`:559`/`:522`), which names no address.
+
+| # | Evidence (log lines), same for all four clients | Observation |
+|---|---|---|
+| 18 | `Connecting to lab-multi [172.30.0.14] port 22.`, `connect to address 172.30.0.14 port 22: Connection refused`, `Connecting to lab-multi [172.30.0.10] port 22.`, `Connection established.`, `kex: algorithm: <client default>`, `Host key verification failed.` | connected to the second address; host key unknown (`lab-multi` is in no known_hosts) |
+
+`run.txt` still records `resolved_ip=172.30.0.14`: the runner takes the first
+address `getent` returns, not the one ssh connected to.
+
 ## Findings that matter for the parser
 
 1. **The PQ warning is not a reliable signal.** The client prints it only if
@@ -240,6 +258,10 @@ new run directory has its own `environment.txt`.
     for key exchange; a cipher mismatch comes after both algorithms were
     selected (scenarios 16, 17). v0.1.1 reports all of these as
     `no_kex_match` and takes `(no match)` as a host key algorithm name.
+16. **The first address in the log is not the connected one.** With several
+    addresses, ssh logs `Connecting to` for each attempt; only the last one
+    before `Connection established.` is connected (scenario 18). v0.1.1
+    reports the first.
 
 ## Experiment: sessions over an existing master connection
 

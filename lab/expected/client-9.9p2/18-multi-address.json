@@ -1,0 +1,102 @@
+{
+  "fixture": {
+    "client_version": "9.9p2",
+    "scenario": "18-multi-address",
+    "raw_log": "lab/runs/client-9.9p2/18-multi-address/ssh-vv.log"
+  },
+  "target": {
+    "host": "lab-multi",
+    "port": 22,
+    "connected_ip": "172.30.0.10"
+  },
+  "client": {
+    "version": "OpenSSH_9.9p2",
+    "profile": "default",
+    "mode": "profile",
+    "effective_kexalgorithms": [
+      "sntrup761x25519-sha512",
+      "sntrup761x25519-sha512@openssh.com",
+      "mlkem768x25519-sha256",
+      "curve25519-sha256",
+      "curve25519-sha256@libssh.org",
+      "ecdh-sha2-nistp256",
+      "ecdh-sha2-nistp384",
+      "ecdh-sha2-nistp521",
+      "diffie-hellman-group-exchange-sha256",
+      "diffie-hellman-group16-sha512",
+      "diffie-hellman-group18-sha512",
+      "diffie-hellman-group14-sha256"
+    ],
+    "strict_host_key_checking": "ask",
+    "known_hosts_state": {
+      "entry_present": false,
+      "types": []
+    },
+    "proxy": "none"
+  },
+  "server": {
+    "banner": "OpenSSH_10.6"
+  },
+  "kex": {
+    "algorithm": "sntrup761x25519-sha512",
+    "pq_class": "hybrid_pq",
+    "completed": false
+  },
+  "host_key": {
+    "algorithm": "ssh-ed25519",
+    "pq_class": "classical",
+    "trust": "unknown"
+  },
+  "user_auth": "not_evaluated",
+  "events": [
+    "kex_selected",
+    "host_key_rejected"
+  ],
+  "termination": {
+    "reason": "host_key_rejected",
+    "source": "log"
+  },
+  "evidence": {
+    "target.connected_ip": [
+      {
+        "line": 10,
+        "text": "debug1: Connecting to lab-multi [172.30.0.10] port 22."
+      },
+      {
+        "line": 13,
+        "text": "debug1: Connection established."
+      }
+    ],
+    "server.banner": [
+      {
+        "line": 27,
+        "text": "debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6"
+      }
+    ],
+    "kex.algorithm": [
+      {
+        "line": 61,
+        "text": "debug1: kex: algorithm: sntrup761x25519-sha512"
+      }
+    ],
+    "host_key.algorithm": [
+      {
+        "line": 62,
+        "text": "debug1: kex: host key algorithm: ssh-ed25519"
+      }
+    ],
+    "host_key.trust": [
+      {
+        "line": 73,
+        "text": "Host key verification failed."
+      }
+    ],
+    "termination.reason": [
+      {
+        "line": 73,
+        "text": "Host key verification failed."
+      }
+    ]
+  },
+  "missing_evidence": []
+}

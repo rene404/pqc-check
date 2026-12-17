@@ -7,7 +7,7 @@
   "target": {
     "host": "lab-none-auth",
     "port": 22,
-    "resolved_ip": "172.30.0.5"
+    "connected_ip": "172.30.0.5"
   },
   "client": {
     "version": "OpenSSH_10.6p2",
@@ -66,6 +66,16 @@
     "ssh_exit": 124
   },
   "evidence": {
+    "target.connected_ip": [
+      {
+        "line": 25,
+        "text": "debug1: Connecting to lab-none-auth [172.30.0.5] port 22."
+      },
+      {
+        "line": 28,
+        "text": "debug1: Connection established."
+      }
+    ],
     "server.banner": [
       {
         "line": 30,

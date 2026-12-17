@@ -7,7 +7,7 @@
   "target": {
     "host": "lab-ed25519-only",
     "port": 22,
-    "resolved_ip": "172.30.0.5"
+    "connected_ip": "172.30.0.5"
   },
   "client": {
     "version": "OpenSSH_9.6p1 Ubuntu-3ubuntu13.20",
@@ -55,6 +55,16 @@
     "source": "log"
   },
   "evidence": {
+    "target.connected_ip": [
+      {
+        "line": 5,
+        "text": "debug1: Connecting to lab-ed25519-only [172.30.0.5] port 22."
+      },
+      {
+        "line": 8,
+        "text": "debug1: Connection established."
+      }
+    ],
     "server.banner": [
       {
         "line": 24,

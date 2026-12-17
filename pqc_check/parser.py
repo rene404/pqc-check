@@ -19,6 +19,7 @@ from .known_hosts import host_key_name, key_types_for
 # Full-line patterns, named after what they show.
 PATTERNS = {
     "connecting": r"debug1: Connecting to .* \[(?P<ip>[^\]]+)\] port \d+\.",
+    "established": r"debug1: Connection established\.",
     "banner": r"debug1: Remote protocol version (?P<proto>\S+), remote software version (?P<software>.*)",
     "kex": r"debug1: kex: algorithm: (?P<alg>.*)",
     "host_key_alg": r"debug1: kex: host key algorithm: (?P<alg>.*)",
@@ -61,7 +62,6 @@ class RunInfo:
     target: str
     profile: str
     mode: str  # "profile" or "observe"
-    resolved_ip: Optional[str]
     exit_code: Optional[int]  # None if ssh was not run or was killed
     timed_out: bool
 
@@ -80,10 +80,16 @@ class Log:
         return hits[0] if hits else None
 
 
-def connected_address(log: str) -> Optional[str]:
-    """Address ssh actually connected to (first `Connecting to` line)."""
-    hit = Log(log).first("connecting")
-    return hit[2]["ip"] if hit else None
+def _connected(lg: Log):
+    """The `Connecting to` line of the address ssh connected to and the
+    `Connection established.` line, or None. ssh logs `Connecting to` once
+    per address it tries (sshconnect.c:522); the connected one is the last
+    before `Connection established.` (:559), which names no address."""
+    est = lg.first("established")
+    if not est:
+        return None
+    tries = [h for h in lg.all("connecting") if h[0] < est[0]]
+    return (tries[-1], est) if tries else None
 
 
 def parse_ssh_g(text: str) -> dict:
@@ -125,6 +131,14 @@ def build_report(run: RunInfo, ssh_v: str, ssh_g: str, log: str, known_hosts: st
         if hits:
             evidence.setdefault(field, []).extend(_ev(h) for h in hits)
 
+    # Connected address.
+    connected_ip = None
+    if hit := _connected(lg):
+        connected_ip = hit[0][2]["ip"]
+        add("target.connected_ip", list(hit))
+    else:
+        missing.append({"field": "target.connected_ip", "reason": "no connection established"})
+
     # Server banner.
     banner = None
     if hit := lg.first("banner"):
@@ -164,7 +178,7 @@ def build_report(run: RunInfo, ssh_v: str, ssh_g: str, log: str, known_hosts: st
     kh_types = key_types_for(known_hosts, known_hosts_names(ssh_g, run.target)[0])
 
     return {
-        "target": {"host": run.target, "port": port, "resolved_ip": run.resolved_ip},
+        "target": {"host": run.target, "port": port, "connected_ip": connected_ip},
         "client": {
             "version": ssh_v.strip().split(",")[0].strip() or None,
             "profile": run.profile,

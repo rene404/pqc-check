@@ -21,7 +21,6 @@ def load_run_info(run_dir: Path) -> RunInfo:
         target=meta["target"],
         profile=meta["profile"],
         mode=meta["mode"],
-        resolved_ip=meta["resolved_ip"] or None,
         exit_code=exit_code,
         # The lab runner used timeout(1), which exits with 124.
         timed_out=exit_code == 124,
@@ -56,7 +55,7 @@ def fixtures():
 
 class FixtureTest(unittest.TestCase):
     def test_fixtures_present(self):
-        self.assertEqual(len(list(fixtures())), 60)
+        self.assertEqual(len(list(fixtures())), 64)
 
     def test_reports_match_expected(self):
         for expected_path, run_dir in fixtures():

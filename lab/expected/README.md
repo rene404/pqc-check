@@ -51,7 +51,7 @@ KEX class / host key class: **H** = hybrid_pq, **C** = classical, – = not reac
 | 13 | 10.6p2 | mlkem768x25519-sha256 | H | no | ssh-mldsa44-ed25519 | H | changed | kex_selected, host_key_rejected | host_key_rejected |
 
 | 14 | 10.6p2 / 9.9p2 | mlkem… / sntrup… | H | yes | ssh-ed25519 | C | **unknown** (accepted by `accept-new`, not verified) | kex_selected, **host_key_added**, newkeys_sent, newkeys_received | auth_denied |
-| 15 | both | – | – | no | – | – | – | – | connect_failed (`Could not resolve hostname`), `resolved_ip` null |
+| 15 | both | – | – | no | – | – | – | – | connect_failed (`Could not resolve hostname`) |
 
 12 and 13 exist for client 10.6p2 only. Status of 12/13: approved by the author (2026-12-03).
 
@@ -69,6 +69,26 @@ The key exchange was selected but never used (`completed: false`), as in
 have no lab scenario. v0.1.1 reported all of them as `no_kex_match`.
 **Status of 16/17: approved by the author (2026-12-17).**
 
+### Connected address (all four clients)
+
+`target.connected_ip` is the address of the last `Connecting to` line before
+`Connection established.`; both lines are its evidence. Without a connection
+(05, 15) it is `null`, listed in `missing_evidence` as "no connection
+established". 10 keeps its address: the timeout comes after the connection.
+The script checks the address against a reference the runner recorded:
+`lab_connected_ip` (from Docker, scenario 18), otherwise the runner's
+`resolved_ip` (first `getent` address), accepted only if ssh tried a single
+address.
+
+| # | Addresses tried (log) | connected_ip | KEX / HK / Trust / Events | Termination |
+|---|---|---|---|---|
+| 05 | lab-closed, refused | **null** (was the `getent` address in v0.1.1) | – | connect_failed |
+| 15 | none (name does not resolve) | null | – | connect_failed |
+| 18 | 172.30.0.14 refused, **172.30.0.10** connected | **172.30.0.10** (v0.1.1: .14) | default of the client, ssh-ed25519, unknown, kex_selected + host_key_rejected (as 06) | host_key_rejected |
+| all others | one address, connected | unchanged (recorded address) | unchanged | unchanged |
+
+**Status of 18 and `connected_ip`: approved by the author (2026-12-17).**
+
 ### Ubuntu clients
 
 | # | Client | KEX algorithm | KEX | completed | Host key | Trust | Termination |
@@ -81,7 +101,7 @@ have no lab scenario. v0.1.1 reported all of them as `no_kex_match`.
 04 is not a fixture for the Ubuntu clients (`ssh -G` fails on the profile,
 `lab/README.md` finding 13); 12/13 are not run.
 
-Other fields (same pattern in all files): `target` (host, port, resolved IP),
+Other fields (same pattern in all files): `target` (host, port, `connected_ip`),
 `client.version/profile/mode`, `client.effective_kexalgorithms` (list from
 `ssh -G`), `client.strict_host_key_checking` (`ask`; `true` in 06/07 –
 `ssh -G` prints `true` for `yes`; `accept-new` in 08), `client.known_hosts_state`

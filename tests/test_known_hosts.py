@@ -4,7 +4,7 @@ line 1 for example-host and line 2 for [example-host]:2222."""
 import unittest
 
 from pqc_check.known_hosts import entries_for, known_host_key_types
-from pqc_check.parser import known_hosts_names
+from pqc_check.parser import RunInfo, build_report, known_hosts_names
 
 KEY = "AAAAC3NzaC1lZDI1NTE5AAAAIJuiJjwOpxMmgDHXqIV58czQ0ZvdJlcP+c0AXPfj/Iwy"
 HASHED = (
@@ -102,6 +102,16 @@ class KnownHostsNamesTest(unittest.TestCase):
     def test_host_key_alias_as_given_without_port(self):
         g = "hostname 192.0.2.10\nport 2222\nhostkeyalias lab-alias\ncheckhostip no\n"
         self.assertEqual(known_hosts_names(g, "lab", "192.0.2.10"), ["lab-alias"])
+
+    def test_report_state_uses_alias_without_port(self):
+        # Regression: with HostKeyAlias and a port other than 22 the report
+        # looked for "[lab-alias]:2222", which ssh never looks up.
+        g = "hostname 192.0.2.10\nport 2222\nhostkeyalias lab-alias\n"
+        run = RunInfo(target="lab", profile="default", mode="profile",
+                      resolved_ip=None, exit_code=None, timed_out=False)
+        r = build_report(run, "OpenSSH_10.6p2", g, "", f"lab-alias ssh-ed25519 {KEY}\n")
+        self.assertEqual(r["client"]["known_hosts_state"],
+                         {"entry_present": True, "types": ["ssh-ed25519"]})
 
     def test_port_and_check_host_ip(self):
         g = "hostname lab.example.org\nport 2222\ncheckhostip yes\n"

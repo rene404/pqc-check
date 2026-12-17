@@ -56,7 +56,12 @@ def hosts_match(field: str, name: str) -> bool:
 
 def known_host_key_types(text: str, host: str, port: int = 22) -> list:
     """Sorted key types recorded for host:port (as written in the file)."""
-    name = host_key_name(host.lower(), port)
+    return key_types_for(text, host_key_name(host.lower(), port))
+
+
+def key_types_for(text: str, name: str) -> list:
+    """Sorted key types recorded for a lookup name as ssh forms it
+    (parser.known_hosts_names())."""
     types = set()
     for line in text.splitlines():
         line = line.strip()

@@ -34,4 +34,10 @@ pqc-check ssh ...
 ## Raw data
 
 Run again with `--raw-dir DIR` and attach `ssh-vv.log`, `ssh-G.txt` and
-`report.json` from `DIR` (after removing private details).
+`report.json` from `DIR`.
+
+**This is a public issue.** These files contain your user name, home
+directory paths, host names, IP addresses and host key fingerprints, and
+`ssh-G.txt` your effective ssh configuration. Replace what you do not want to
+publish (e.g. `host.example.org`, `192.0.2.10`, `user`) before attaching
+them. See "Raw data" in the README.

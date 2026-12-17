@@ -63,7 +63,7 @@ pqc-check ssh [-F config] [-o Option=value ...] [-p port] [--profile NAME]
 | `--timeout`, `--connect-timeout` | Time limit for the whole run, including `ssh -G` (default 15 s); ssh `ConnectTimeout` (default 5). If less than `ConnectTimeout` + 1 s is left for the connection, the run stops with an error instead of reporting a timeout. |
 | `--ssh PATH` | Measure another ssh binary (default: `ssh` in `PATH`). |
 | `--json` | Print the full JSON report instead of the table. |
-| `--raw-dir DIR` | Write raw `ssh -G` / `ssh -vv` output, arguments and `report.json` to a new directory (never overwritten). |
+| `--raw-dir DIR` | Write raw `ssh -G` / `ssh -vv` output, arguments, the known_hosts lines for the target and `report.json` to a new directory (never overwritten; owner-only, `0700`/`0600`). See [Raw data](#raw-data) before sharing it. |
 
 Exit codes: `0` measurement done (whatever its result), `1` ssh not found,
 `ssh -V`/`ssh -G` failed or too slow, or writing `--raw-dir` failed (the
@@ -148,11 +148,24 @@ of a post-quantum and a classical scheme, as used by OpenSSH.
   against raw logs of OpenSSH 9.9p2, 10.6p2 and the Ubuntu 22.04 / 24.04
   packages. On other versions it reports
   `unknown` or `missing_evidence` rather than guessing; please report such
-  cases with the `--raw-dir` output.
+  cases with the `--raw-dir` output (see [Raw data](#raw-data)).
 - **Builds differ.** A build without GSSAPI prints
   `Unsupported option "gssapiauthentication"`; this is expected and harmless.
 - **Hybrid PQ is a property of the negotiated algorithm, not a guarantee** for
   the whole connection or the systems behind it.
+
+## Raw data
+
+`--raw-dir` keeps what is needed to check a result. known_hosts is reduced to
+the lines ssh looks up for this target (other host names and comments on
+those lines removed); everything else is written as ssh printed it.
+
+The files are still **sensitive**: user name, home directory paths, host
+names, IP addresses, host key fingerprints and your effective ssh
+configuration (`ssh-G.txt`), including commands from `Match exec`,
+`ProxyCommand` or `KnownHostsCommand`. Read them and replace what you do not
+want to publish before attaching them to a public issue. Automatic redaction
+(`--redact`) is planned, not available yet.
 
 ## Lab and tests
 

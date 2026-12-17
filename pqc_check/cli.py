@@ -114,7 +114,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--connect-timeout", type=int, default=5, help="ssh ConnectTimeout")
     s.add_argument("--ssh", default="ssh", help="ssh binary to measure (default: ssh in PATH)")
     s.add_argument("--json", action="store_true", help="print the JSON report")
-    s.add_argument("--raw-dir", type=Path, help="new directory for raw data and report.json")
+    s.add_argument("--raw-dir", type=Path, help="new directory for raw data and report.json (owner-only; contains host names, user name and paths: review before sharing)")
     return p
 
 

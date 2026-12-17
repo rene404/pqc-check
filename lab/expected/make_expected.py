@@ -5,7 +5,8 @@ Usage: python3 lab/expected/make_expected.py [repo-root]
 
 
 Judgement values (class, trust, completed, events, termination) are set by
-hand per scenario below. The script only looks up evidence lines and fails
+hand per scenario below; the connected address is checked against a
+reference the runner recorded (see build()). The script only looks up evidence lines and fails
 if a required line is missing or a forbidden line is present.
 """
 import json, re, sys
@@ -22,6 +23,8 @@ HYBRID_SIG = {"ssh-mldsa44-ed25519"}
 
 # Evidence patterns (regex on whole log line).
 P = {
+    "connecting": r"debug1: Connecting to .* \[[^\]]+\] port \d+\.",
+    "established": r"debug1: Connection established\.",
     "banner": r"debug1: Remote protocol version .*",
     "kex_selected": r"debug1: kex: algorithm: (?!\(no match\)).*",
     "kex_no_match": r"debug1: kex: algorithm: \(no match\)",
@@ -55,7 +58,7 @@ S = {
         events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received"], term="auth_denied"),
     "04-classic-pq-only": dict(kex=None, hk=None, completed=False, trust=None,
         events=["kex_no_match"], term="no_kex_match"),
-    "05-closed-default": dict(kex=None, hk=None, completed=False, trust=None, banner=False,
+    "05-closed-default": dict(kex=None, hk=None, completed=False, trust=None, banner=False, connected=False,
         events=[], term="connect_failed"),
     "06-hybrid-unknown-strict": dict(kex="DEFAULT", hk="ssh-ed25519", completed=False, trust="unknown",
         events=["kex_selected", "host_key_rejected"], term="host_key_rejected"),
@@ -80,7 +83,7 @@ S = {
     # Unknown key accepted by the profile (accept-new): trust stays unknown.
     "14-hybrid-unknown-accept-new": dict(kex="DEFAULT", hk="ssh-ed25519", completed=True, trust="unknown",
         events=["kex_selected", "host_key_added", "newkeys_sent", "newkeys_received"], term="auth_denied"),
-    "15-unresolvable-default": dict(kex=None, hk=None, completed=False, trust=None, banner=False,
+    "15-unresolvable-default": dict(kex=None, hk=None, completed=False, trust=None, banner=False, connected=False,
         events=[], term="connect_failed"),
     # Negotiation fails after the key exchange was selected (kex.c order:
     # kex, host key, then ciphers/MACs/compression).
@@ -88,6 +91,10 @@ S = {
         events=["kex_selected", "host_key_no_match"], term="no_host_key_match"),
     "17-hybrid-cipher-cbc": dict(kex="DEFAULT", hk="ssh-ed25519", completed=False, trust=None,
         events=["kex_selected"], term="no_cipher_match"),
+    # Two addresses, the first refuses (run-all.sh checks the order and
+    # records lab_connected_ip); lab-multi is in no known_hosts.
+    "18-multi-address": dict(kex="DEFAULT", hk="ssh-ed25519", completed=False, trust="unknown",
+        events=["kex_selected", "host_key_rejected"], term="host_key_rejected"),
 }
 # Text after "Unable to negotiate with …: " per reason (ssherr.c:93-102).
 NEGOTIATE_TEXT = {
@@ -160,6 +167,28 @@ def build(v, sid, spec):
         if find(lines, key):
             sys.exit(f"{v}/{sid}: unexpected evidence {key}")
 
+    # connected address: the last "Connecting to" before "Connection
+    # established." (sshconnect.c:522/559). Reference independent of the log:
+    # lab_connected_ip (from Docker, run-all.sh), else the runner's getent
+    # address, valid only if ssh tried a single address.
+    connected_ip = None
+    est = find(lines, "established")
+    if spec.get("connected", True):
+        if len(est) != 1:
+            sys.exit(f"{v}/{sid}: expected one 'Connection established.', found {len(est)}")
+        tries = find(lines, "connecting")
+        before = [h for h in tries if h["line"] < est[0]["line"]]
+        if not before:
+            sys.exit(f"{v}/{sid}: no 'Connecting to' before 'Connection established.'")
+        connected_ip = re.search(r"\[([^\]]+)\] port", before[-1]["text"])[1]
+        ref = R.get("lab_connected_ip") or (R["resolved_ip"] if len(tries) == 1 else None)
+        if connected_ip != ref:
+            sys.exit(f"{v}/{sid}: connected {connected_ip}, reference {ref}")
+        ev["target.connected_ip"] = [before[-1], est[0]]
+    else:
+        if est:
+            sys.exit(f"{v}/{sid}: unexpected 'Connection established.'")
+        missing.append({"field": "target.connected_ip", "reason": "no connection established"})
     # banner
     banner = None
     if spec.get("banner", True):
@@ -247,7 +276,7 @@ def build(v, sid, spec):
 
     return {
         "fixture": {"client_version": v, "scenario": sid, "raw_log": f"lab/runs/client-{v}/{sid}/ssh-vv.log"},
-        "target": {"host": target, "port": int(G["port"]), "resolved_ip": R["resolved_ip"] or None},
+        "target": {"host": target, "port": int(G["port"]), "connected_ip": connected_ip},
         "client": {
             "version": (run / "ssh-V.txt").read_text().split(",")[0].strip(),
             "profile": R["profile"],

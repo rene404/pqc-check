@@ -7,7 +7,7 @@
   "target": {
     "host": "lab-classic",
     "port": 22,
-    "resolved_ip": "172.30.0.4"
+    "connected_ip": "172.30.0.4"
   },
   "client": {
     "version": "OpenSSH_10.6p2",
@@ -51,6 +51,16 @@
     "source": "log"
   },
   "evidence": {
+    "target.connected_ip": [
+      {
+        "line": 25,
+        "text": "debug1: Connecting to lab-classic [172.30.0.4] port 22."
+      },
+      {
+        "line": 28,
+        "text": "debug1: Connection established."
+      }
+    ],
     "server.banner": [
       {
         "line": 30,

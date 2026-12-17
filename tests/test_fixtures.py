@@ -21,7 +21,6 @@ def load_run_info(run_dir: Path) -> RunInfo:
         target=meta["target"],
         profile=meta["profile"],
         mode=meta["mode"],
-        resolved_ip=meta["resolved_ip"] or None,
         exit_code=exit_code,
         # The lab runner used timeout(1), which exits with 124.
         timed_out=exit_code == 124,

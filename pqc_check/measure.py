@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional
 
-from .parser import RunInfo, connected_address, parse_ssh_g
+from .parser import RunInfo, parse_ssh_g
 
 TMP_KNOWN_HOSTS = "<tmp-known-hosts>"
 
@@ -222,7 +222,7 @@ def measure(target: str, profile_args: List[str], profile_name: str, mode: str =
         # The destination as given (an alias stays an alias); known_hosts
         # lookups use the HostName from ssh -G (parser).
         run=RunInfo(target=destination_host(target), profile=profile_name, mode=mode,
-                    resolved_ip=connected_address(log), exit_code=exit_code,
+                    exit_code=exit_code,
                     timed_out=timed_out),
         ssh_v=ssh_v_text,
         ssh_g=ssh_g,

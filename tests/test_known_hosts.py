@@ -108,7 +108,7 @@ class KnownHostsNamesTest(unittest.TestCase):
         # looked for "[lab-alias]:2222", which ssh never looks up.
         g = "hostname 192.0.2.10\nport 2222\nhostkeyalias lab-alias\n"
         run = RunInfo(target="lab", profile="default", mode="profile",
-                      resolved_ip=None, exit_code=None, timed_out=False)
+                      exit_code=None, timed_out=False)
         r = build_report(run, "OpenSSH_10.6p2", g, "", f"lab-alias ssh-ed25519 {KEY}\n")
         self.assertEqual(r["client"]["known_hosts_state"],
                          {"entry_present": True, "types": ["ssh-ed25519"]})

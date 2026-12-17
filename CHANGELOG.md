@@ -25,6 +25,17 @@
   with all four clients (60 expected reports); a new server
   `lab-ed25519-only`. `run-all.sh` keeps `environment.txt` on partial runs
   and no longer skips `server.log` at random.
+- **Changed field:** `target.resolved_ip` is now `target.connected_ip`: the
+  address of the last `Connecting to` line before `Connection established.`,
+  with both lines as evidence; `null` (and a `missing_evidence` entry) when no
+  connection was made. v0.1.1 reported the first address ssh tried, also
+  when that attempt failed and ssh connected to another address, and an
+  address for a refused connection. `--raw-dir` uses this address for the
+  `CheckHostIP` lines of known_hosts.
+- Lab: fixed subnet and server addresses (`LAB_NET_PREFIX`); scenario 18,
+  a name with two addresses, the first refusing (64 expected reports).
+  `cli-e2e.py` also checks `target.connected_ip`, against the address Docker
+  reports for the server.
 - Fix: `client.known_hosts_state` with `HostKeyAlias` on a port other than 22
   looked up `[alias]:port`; ssh looks up the alias without a port.
 

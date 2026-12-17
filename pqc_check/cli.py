@@ -36,7 +36,7 @@ def save_raw(m: Measurement, report: dict, raw_dir: Path) -> None:
     """Write all raw files or none: on an error the files written so far are
     removed again and the error is raised. known_hosts is reduced to the
     lines for the target; the measurement itself used the full copy."""
-    names = known_hosts_names(m.ssh_g, m.run.target, m.run.resolved_ip)
+    names = known_hosts_names(m.ssh_g, m.run.target, report["target"]["connected_ip"])
     files = {
         "args.txt": "\n".join(m.args) + "\n",
         "ssh-V.txt": m.ssh_v,
@@ -72,7 +72,7 @@ def render_table(r: dict) -> str:
     kh = c["known_hosts_state"]
     term = r["termination"]
     rows = [
-        ("Target", f"{t['host']}:{t['port']}" + (f" ({t['resolved_ip']})" if t["resolved_ip"] else "")),
+        ("Target", f"{t['host']}:{t['port']}" + (f" ({t['connected_ip']})" if t["connected_ip"] else "")),
         ("Client", f"{_v(c['version'])}, profile {c['profile']}, mode {c['mode']}"),
         ("Server", _v(r["server"]["banner"])),
         ("Key exchange", f"{_v(k['algorithm'])}  [{_v(k['pq_class'])}]  "

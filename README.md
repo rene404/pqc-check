@@ -103,6 +103,7 @@ Evidence (ssh -vv log line)
 
 | Field | Meaning |
 |---|---|
+| `target.connected_ip` | Address ssh connected to: the last `Connecting to` line before `Connection established.` (ssh tries the addresses of a name in turn). `null` if no connection was made. IPv6 is covered by parser tests only; the lab has no IPv6. |
 | `kex.algorithm`, `kex.pq_class` | Selected key exchange (`kex: algorithm:` line) and its class: `hybrid_pq`, `classical` or `unknown`. |
 | `kex.completed` | `SSH2_MSG_NEWKEYS` sent **and** received – the keys from this exchange are in use. |
 | `host_key.algorithm`, `host_key.pq_class` | Algorithm the server authenticated itself with in **this** connection. |

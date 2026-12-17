@@ -84,7 +84,7 @@ class CliTest(unittest.TestCase):
         for key in ("kex", "host_key", "events", "termination", "missing_evidence", "user_auth"):
             self.assertEqual(r[key], want[key], key)
         self.assertEqual(r["client"]["known_hosts_state"], want["client"]["known_hosts_state"])
-        self.assertEqual(r["target"]["resolved_ip"], want["target"]["resolved_ip"])
+        self.assertEqual(r["target"]["connected_ip"], want["target"]["connected_ip"])
         self.assertEqual(r["measurement"]["known_hosts_sources"], [str(self.user_kh)])
 
     def test_schema_version_first(self):

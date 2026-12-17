@@ -87,6 +87,8 @@ address.
 | 18 | 172.30.0.14 refused, **172.30.0.10** connected | **172.30.0.10** (v0.1.1: .14) | default of the client, ssh-ed25519, unknown, kex_selected + host_key_rejected (as 06) | host_key_rejected |
 | all others | one address, connected | unchanged (recorded address) | unchanged | unchanged |
 
+**Status of 18 and `connected_ip`: approved by the author (2026-12-17).**
+
 ### Ubuntu clients
 
 | # | Client | KEX algorithm | KEX | completed | Host key | Trust | Termination |

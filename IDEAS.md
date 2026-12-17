@@ -16,6 +16,7 @@ Dokumentation, keine Daten oder Systeme Dritter.
 | CBOM-Export | Befunde in ein standardisiertes Inventarformat (CycloneDX CBOM) überführen | Exportfunktion, kein eigenes Produkt. Mehrwert: gemessene Nutzung mit Beleg statt statischer Analyse. Spezifikation vor Umsetzung prüfen. |
 | KI-Auswertung | Belegte Befunde erklären, Prioritäten vorschlagen | Optionaler Aufsatz; Klassifizierung bleibt deterministisch und prüfbar. |
 | Aluco-Anzeige | Ergebnisse in einer bestehenden Oberfläche darstellen | Integration, sobald der Nutzen feststeht. |
+| Lab-Ansicht auf rene404 | Laborergebnisse im Browser ansehen: Matrix Client × Szenario, je Zelle Ergebnis und Belegzeilen | **Phase A (begonnen 2026-12-04, Branch in rene404):** nur die 52 freigegebenen Lab-Berichte (synthetisch), statisch eingebunden, keine Eingabe. Die Seite misst nichts und stuft nichts selbst ein; sie zeigt nur, was im Bericht steht. Online erst, wenn das Repo öffentlich ist (Links auf Rohlogs). **Phase B:** eigenen Bericht einfügen, nur im Browser verarbeitet (kein Upload, kein Speichern). Vorbedingungen in pqc-check: Feld `schema_version` im Bericht und `--redact` (Hosts, IPs, Benutzer ersetzen). |
 
 ## Eigenständige Projekte
 

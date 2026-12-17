@@ -9,7 +9,9 @@
 - `--raw-dir`: `known_hosts.before`/`.after` hold only the lines ssh looks up
   for the target (HostKeyAlias, or HostName with port; the address too with
   CheckHostIP), including matching `@cert-authority`/`@revoked` lines; other
-  host names and comments on those lines are removed. Previously they were a
+  host names and comments on those lines are removed. Negations that apply
+  to a looked-up name stay, so every kept line matches those names as in
+  the original (`*,!192.0.2.10` does not become `*`). Previously they were a
   full copy of the user's known_hosts. The measurement still uses the full
   copy.
 - README, `--help` and the issue template warn that raw data is sensitive.
@@ -36,6 +38,11 @@
   a name with two addresses, the first refusing (64 expected reports).
   `cli-e2e.py` also checks `target.connected_ip`, against the address Docker
   reports for the server.
+- **Changed values:** on a port other than 22, `client.known_hosts_state`
+  counts the entry without the port when ssh found the key there (`found
+  matching key w/out port`, now the evidence for the field); `--raw-dir`
+  keeps that entry. v0.1.1 reported `entry_present: false` although ssh
+  trusted the key. Lab: scenarios 19/20 (72 expected reports).
 - Fix: `client.known_hosts_state` with `HostKeyAlias` on a port other than 22
   looked up `[alias]:port`; ssh looks up the alias without a port.
 

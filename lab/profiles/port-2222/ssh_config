@@ -1,0 +1,7 @@
+# Client profile "port-2222": port 2222; known_hosts records lab-hybrid
+# without a port only, so ssh finds the key in its second lookup without
+# the port (sshconnect.c, "checking without port identifier").
+Host *
+    User labuser
+    Port 2222
+    UserKnownHostsFile /state/known_hosts/all

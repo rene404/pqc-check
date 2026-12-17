@@ -89,6 +89,22 @@ address.
 
 **Status of 18 and `connected_ip`: approved by the author (2026-12-17).**
 
+### known_hosts lookup without the port (all four clients)
+
+Port 2222; known_hosts records `lab-hybrid` without a port only.
+`make_expected.py` forms the names ssh looks up (`[lab-hybrid]:2222`; plus
+`lab-hybrid` only if the log shows `found matching key w/out port`) and takes
+`known_hosts_state` from them.
+
+| # | KEX / HK | Trust | known_hosts_state | Evidence for it | Events | Termination |
+|---|---|---|---|---|---|---|
+| 19 | default of the client / ssh-ed25519 | verified | **present**: ecdsa-sha2-nistp256, ssh-ed25519, ssh-mldsa44-ed25519, ssh-rsa (entry without port) | `found matching key w/out port` | as 01 | auth_denied |
+| 20 | default of the client / ssh-ed25519 | unknown | not present, `[]` (nothing for `[lab-hybrid]:2222`; the entry without port has another key) | – | kex_selected, host_key_rejected | host_key_rejected |
+
+No new event: the evidence line under `client.known_hosts_state` shows the
+lookup without the port.
+**Status of 19/20: approved by the author (2026-12-17).**
+
 ### Ubuntu clients
 
 | # | Client | KEX algorithm | KEX | completed | Host key | Trust | Termination |

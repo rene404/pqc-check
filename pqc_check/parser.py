@@ -20,6 +20,7 @@ from .known_hosts import host_key_name, key_types_for
 PATTERNS = {
     "connecting": r"debug1: Connecting to .* \[(?P<ip>[^\]]+)\] port \d+\.",
     "established": r"debug1: Connection established\.",
+    "kh_without_port": r"debug1: found matching key w/out port",
     "banner": r"debug1: Remote protocol version (?P<proto>\S+), remote software version (?P<software>.*)",
     "kex": r"debug1: kex: algorithm: (?P<alg>.*)",
     "host_key_alg": r"debug1: kex: host key algorithm: (?P<alg>.*)",
@@ -103,16 +104,31 @@ def parse_ssh_g(text: str) -> dict:
     return config
 
 
-def known_hosts_names(ssh_g: str, target: str, ip: Optional[str] = None) -> list:
+def found_without_port(log: str) -> bool:
+    """ssh found the host key under the name without the port: its second
+    lookup on a port other than 22 when nothing is recorded with the port
+    (sshconnect.c:1181-1192). `checking without port identifier` alone only
+    means the lookup ran."""
+    return Log(log).first("kh_without_port") is not None
+
+
+def known_hosts_names(ssh_g: str, target: str, ip: Optional[str] = None,
+                      without_port: bool = False) -> list:
     """Names ssh looks up in known_hosts (get_hostfile_hostname_ipaddr() in
     sshconnect.c): HostKeyAlias as given, without a port; otherwise HostName
-    from `ssh -G` with put_host_port(); with CheckHostIP also the address."""
+    from `ssh -G` with put_host_port(); with CheckHostIP also the address.
+    without_port (found_without_port()): the same names without the port
+    too, as in ssh's second lookup; never with HostKeyAlias."""
     g = parse_ssh_g(ssh_g)
     port = int(g.get("port", "22"))
     alias = g.get("hostkeyalias")
-    names = [alias if alias else host_key_name((g.get("hostname") or target).lower(), port)]
-    if ip and g.get("checkhostip") == "yes":
-        names.append(host_key_name(ip, port))
+    if alias:
+        return [alias] + ([host_key_name(ip, port)] if ip and g.get("checkhostip") == "yes" else [])
+    host = (g.get("hostname") or target).lower()
+    hosts = [host] + ([ip] if ip and g.get("checkhostip") == "yes" else [])
+    names = [host_key_name(h, port) for h in hosts]
+    if without_port and port != 22:
+        names += hosts
     return names
 
 
@@ -175,7 +191,13 @@ def build_report(run: RunInfo, ssh_v: str, ssh_g: str, log: str, known_hosts: st
     termination = _termination(run, lg, add)
 
     port = int(g.get("port", "22"))
-    kh_types = key_types_for(known_hosts, known_hosts_names(ssh_g, run.target)[0])
+    # Names for the target itself (no address): with the port, and without
+    # it if ssh found the key that way.
+    without_port = lg.first("kh_without_port")
+    if without_port:
+        add("client.known_hosts_state", [without_port])
+    kh_names = known_hosts_names(ssh_g, run.target, without_port=bool(without_port))
+    kh_types = sorted({t for name in kh_names for t in key_types_for(known_hosts, name)})
 
     return {
         "target": {"host": run.target, "port": port, "connected_ip": connected_ip},

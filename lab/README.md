@@ -194,6 +194,22 @@ second; it records the address from Docker as `lab_connected_ip` in
 `run.txt` still records `resolved_ip=172.30.0.14`: the runner takes the first
 address `getent` returns, not the one ssh connected to.
 
+## known_hosts lookup without the port (scenarios 19, 20), all four clients
+
+`lab-hybrid` also listens on port 2222. Both profiles connect to port 2222;
+known_hosts records `lab-hybrid` without a port only. ssh looks up
+`[lab-hybrid]:2222` first; if no key is recorded for it (`HOST_NEW`), no
+`HostKeyAlias` is set and the port is not 22, it checks again without the
+port, read-only and quiet (`sshconnect.c:1181-1192` in 10.6p2,
+`:1106-1117` in 8.9p1). Only if that finds a matching key does it log
+`found matching key w/out port`; a different key there fails quietly
+(`readonly == ROQUIET`, `:1319`) and the key counts as unknown.
+
+| # | Profile | Evidence (log lines), same for all four clients | Observation |
+|---|---|---|---|
+| 19 | port-2222 (known_hosts `all`) | `Connecting to lab-hybrid [172.30.0.10] port 2222.`, `checking without port identifier`, `Host 'lab-hybrid' is known and matches the ED25519 host key.`, `found matching key w/out port`, `Permission denied (publickey).` | trust verified through the entry without port |
+| 20 | port-2222-changed (known_hosts `changed`: decoy key for `lab-hybrid`) | `checking without port identifier`, no `is known and matches`, no `REMOTE HOST IDENTIFICATION HAS CHANGED`, `Host key verification failed.` | key unknown (BatchMode + `ask`), not changed |
+
 ## Findings that matter for the parser
 
 1. **The PQ warning is not a reliable signal.** The client prints it only if
@@ -262,6 +278,12 @@ address `getent` returns, not the one ssh connected to.
     addresses, ssh logs `Connecting to` for each attempt; only the last one
     before `Connection established.` is connected (scenario 18). v0.1.1
     reports the first.
+17. **A key can be trusted through an entry without the port.** On a port
+    other than 22, an entry for the plain host name counts if the key
+    matches (scenario 19, `found matching key w/out port`). v0.1.1 reports
+    `known_hosts_state.entry_present: false` there, and `--raw-dir` leaves
+    that entry out. `checking without port identifier` alone proves nothing
+    (scenario 20).
 
 ## Experiment: sessions over an existing master connection
 

@@ -3,8 +3,10 @@
 line 1 for example-host and line 2 for [example-host]:2222."""
 import unittest
 
-from pqc_check.known_hosts import entries_for, known_host_key_types
-from pqc_check.parser import RunInfo, build_report, known_hosts_names
+import itertools
+
+from pqc_check.known_hosts import entries_for, hosts_match, known_host_key_types
+from pqc_check.parser import RunInfo, build_report, found_without_port, known_hosts_names
 
 KEY = "AAAAC3NzaC1lZDI1NTE5AAAAIJuiJjwOpxMmgDHXqIV58czQ0ZvdJlcP+c0AXPfj/Iwy"
 HASHED = (
@@ -94,6 +96,38 @@ class EntriesForTest(unittest.TestCase):
                          f"[example-host]:2222 ssh-rsa {KEY}\n")
         self.assertEqual(entries_for(text, ["example-host"]), f"Example-Host ssh-ed25519 {KEY}\n")
 
+    def test_negation_for_another_looked_up_name_kept(self):
+        # Host and address (CheckHostIP): "*" applies to the host, the
+        # negation excludes the address. Without it the export would apply
+        # to the address too.
+        text = f"*,!192.0.2.10,!192.0.2.99 ssh-ed25519 {KEY}\n"
+        self.assertEqual(entries_for(text, ["lab.example.org", "192.0.2.10"]),
+                         f"*,!192.0.2.10 ssh-ed25519 {KEY}\n")
+
+    def test_export_matches_like_the_original(self):
+        """For every looked-up name, every exported line matches exactly as
+        its original line (hosts_match), over all combinations of up to
+        three patterns."""
+        patterns = ["lab.example.org", "*.example.org", "!lab.example.org", "!*.example.org",
+                    "192.0.2.10", "192.0.2.*", "!192.0.2.10", "[lab.example.org]:2222",
+                    "![lab.example.org]:2222", "*", "other.example.net", "!other.example.net"]
+        name_sets = [["lab.example.org"], ["[lab.example.org]:2222"],
+                     ["lab.example.org", "192.0.2.10"],
+                     ["[lab.example.org]:2222", "[192.0.2.10]:2222", "lab.example.org", "192.0.2.10"]]
+        checked = 0
+        for n in range(1, 4):
+            for combo in itertools.permutations(patterns, n):
+                field = ",".join(combo)
+                for marker in ("", "@revoked "):
+                    for names in name_sets:
+                        out = entries_for(f"{marker}{field} ssh-ed25519 {KEY}\n", names)
+                        exported = out.split()[1 if marker else 0] if out else None
+                        for name in names:
+                            self.assertEqual(hosts_match(exported, name) if exported else False,
+                                             hosts_match(field, name), (field, names, name, out))
+                        checked += 1
+        self.assertGreater(checked, 10000)
+
     def test_short_lines_dropped(self):
         self.assertEqual(entries_for("example-host ssh-ed25519\n@revoked\n", ["example-host"]), "")
 
@@ -119,6 +153,68 @@ class KnownHostsNamesTest(unittest.TestCase):
                          ["[lab.example.org]:2222", "[192.0.2.10]:2222"])
         self.assertEqual(known_hosts_names(g.replace("yes", "no"), "lab", "192.0.2.10"),
                          ["[lab.example.org]:2222"])
+
+
+FOUND = "debug1: found matching key w/out port"
+CHECKING = "debug1: checking without port identifier"
+RUN = RunInfo(target="lab", profile="default", mode="profile", exit_code=None, timed_out=False)
+
+
+class WithoutPortTest(unittest.TestCase):
+    """ssh's second lookup without the port (sshconnect.c:1181-1192); the
+    lab covers 19 (found) and 20 (different key without the port)."""
+
+    def state(self, g, log, known_hosts):
+        r = build_report(RUN, "OpenSSH_10.6p2", g, "\n".join(log) + "\n", known_hosts)
+        return r["client"]["known_hosts_state"], r["evidence"].get("client.known_hosts_state")
+
+    def test_names(self):
+        g = "hostname lab.example.org\nport 2222\ncheckhostip yes\n"
+        self.assertEqual(known_hosts_names(g, "lab", "192.0.2.10", without_port=True),
+                         ["[lab.example.org]:2222", "[192.0.2.10]:2222",
+                          "lab.example.org", "192.0.2.10"])
+
+    def test_found_without_port(self):
+        state, ev = self.state("hostname lab\nport 2222\n", [CHECKING, FOUND],
+                               f"lab ssh-ed25519 {KEY}\n")
+        self.assertEqual(state, {"entry_present": True, "types": ["ssh-ed25519"]})
+        self.assertEqual(ev, [{"line": 2, "text": FOUND}])
+
+    def test_entry_with_port(self):
+        state, ev = self.state("hostname lab\nport 2222\n", [],
+                               f"[lab]:2222 ssh-ed25519 {KEY}\nlab ssh-rsa {KEY}\n")
+        self.assertEqual(state, {"entry_present": True, "types": ["ssh-ed25519"]})
+        self.assertIsNone(ev)
+
+    def test_lookup_without_port_not_found(self):
+        state, ev = self.state("hostname lab\nport 2222\n", [CHECKING],
+                               f"lab ssh-ed25519 {KEY}\n")
+        self.assertEqual(state, {"entry_present": False, "types": []})
+        self.assertIsNone(ev)
+
+    def test_changed_key_with_port_no_second_lookup(self):
+        # HOST_CHANGED for [lab]:2222: ssh does not look without the port.
+        state, _ = self.state("hostname lab\nport 2222\n",
+                              ["@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @"],
+                              f"[lab]:2222 ssh-ed25519 {KEY}\nlab ssh-rsa {KEY}\n")
+        self.assertEqual(state, {"entry_present": True, "types": ["ssh-ed25519"]})
+
+    def test_host_key_alias_never_without_port(self):
+        g = "hostname lab\nport 2222\nhostkeyalias lab-alias\ncheckhostip yes\n"
+        self.assertEqual(known_hosts_names(g, "lab", "192.0.2.10", without_port=True),
+                         ["lab-alias", "[192.0.2.10]:2222"])
+
+    def test_port_22(self):
+        g = "hostname lab\nport 22\n"
+        self.assertEqual(known_hosts_names(g, "lab", without_port=True), ["lab"])
+
+    def test_export_keeps_the_entry_found_without_port(self):
+        g = "hostname lab\nport 2222\n"
+        text = f"lab ssh-ed25519 {KEY}\nother ssh-ed25519 {KEY}\n"
+        names = known_hosts_names(g, "lab", without_port=found_without_port(FOUND + "\n"))
+        self.assertEqual(entries_for(text, names), f"lab ssh-ed25519 {KEY}\n")
+        names = known_hosts_names(g, "lab", without_port=found_without_port(CHECKING + "\n"))
+        self.assertEqual(entries_for(text, names), "")
 
 
 if __name__ == "__main__":

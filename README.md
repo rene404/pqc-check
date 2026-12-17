@@ -104,6 +104,7 @@ Evidence (ssh -vv log line)
 | Field | Meaning |
 |---|---|
 | `target.connected_ip` | Address ssh connected to: the last `Connecting to` line before `Connection established.` (ssh tries the addresses of a name in turn). `null` if no connection was made. IPv6 is covered by parser tests only; the lab has no IPv6. |
+| `client.known_hosts_state` | Key types recorded in the copy of your known_hosts for the names ssh looks up: `HostKeyAlias`, else the host name, as `[host]:port` on a port other than 22. On such a port ssh also accepts an entry without the port if nothing is recorded with it and the key matches; that name counts only when the log shows it (`found matching key w/out port`, the evidence). |
 | `kex.algorithm`, `kex.pq_class` | Selected key exchange (`kex: algorithm:` line) and its class: `hybrid_pq`, `classical` or `unknown`. |
 | `kex.completed` | `SSH2_MSG_NEWKEYS` sent **and** received – the keys from this exchange are in use. |
 | `host_key.algorithm`, `host_key.pq_class` | Algorithm the server authenticated itself with in **this** connection. |
@@ -173,11 +174,14 @@ to the format with **Changed values**.
 ## Raw data
 
 `--raw-dir` keeps what is needed to check a result. known_hosts is reduced to
-the lines ssh looks up for this target (other host names and comments on
-those lines removed); everything else is written as ssh printed it.
+the lines ssh looks up for this target, including an entry without the port
+if ssh found the key that way (other host names and comments on those lines
+removed; wildcards and negations that apply to a looked-up name stay, so a
+line still matches as in your file); everything else is written as ssh printed it.
 
 The files are still **sensitive**: user name, home directory paths, host
-names, IP addresses, host key fingerprints and your effective ssh
+names, IP addresses, host key fingerprints, known_hosts patterns that may
+reveal internal name or address ranges, and your effective ssh
 configuration (`ssh-G.txt`), including commands from `Match exec`,
 `ProxyCommand` or `KnownHostsCommand`. Read them and replace what you do not
 want to publish before attaching them to a public issue. Automatic redaction

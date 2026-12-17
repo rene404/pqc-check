@@ -38,6 +38,7 @@ P = {
     "host_key_verification_failed": r"Host key verification failed\.",
     "host_key_added": r"Warning: Permanently added .* to the list of known hosts\.",
     "known_hosts_parse_error": r"debug1: .*: parse error in hostkeys file",
+    "kh_without_port": r"debug1: found matching key w/out port",
     "newkeys_sent": r"debug1: SSH2_MSG_NEWKEYS sent",
     "newkeys_received": r"debug1: SSH2_MSG_NEWKEYS received",
     "pq_warning": r"\*\* WARNING: connection is not using a post-quantum key exchange algorithm\.",
@@ -94,6 +95,13 @@ S = {
     # Two addresses, the first refuses (run-all.sh checks the order and
     # records lab_connected_ip); lab-multi is in no known_hosts.
     "18-multi-address": dict(kex="DEFAULT", hk="ssh-ed25519", completed=False, trust="unknown",
+        events=["kex_selected", "host_key_rejected"], term="host_key_rejected"),
+    # Port 2222, known_hosts has lab-hybrid without a port only: the lookup
+    # without the port finds the key (19) or a different one (20).
+    "19-hybrid-port-fallback": dict(kex="DEFAULT", hk="ssh-ed25519", completed=True, trust="verified",
+        events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received"], term="auth_denied",
+        kh_without_port=True),
+    "20-hybrid-port-fallback-changed": dict(kex="DEFAULT", hk="ssh-ed25519", completed=False, trust="unknown",
         events=["kex_selected", "host_key_rejected"], term="host_key_rejected"),
 }
 # Text after "Unable to negotiate with …: " per reason (ssherr.c:93-102).
@@ -271,7 +279,20 @@ def build(v, sid, spec):
 
     kh = [l.split()[:2] for l in (run / "known_hosts.before").read_text().splitlines() if l.strip()]
     target = R["target"]
-    kh_types = sorted({t for h, t in kh if target in h.split(",")})
+    # Names ssh looks up (sshconnect.c get_hostfile_hostname_ipaddr()):
+    # HostKeyAlias as given, else HostName, as [name]:port off port 22; the
+    # name without the port only if the log shows that lookup found the key
+    # (sshconnect.c:1181-1192). Lab known_hosts files hold plain names.
+    port = int(G["port"])
+    host = G.get("hostname") or target
+    alias = G.get("hostkeyalias")
+    names = [alias] if alias else [host if port == 22 else f"[{host}]:{port}"]
+    if spec.get("kh_without_port"):
+        need("client.known_hosts_state", "kh_without_port")
+        names.append(host)
+    else:
+        forbid("kh_without_port")
+    kh_types = sorted({t for h, t in kh if any(n in h.split(",") for n in names)})
     proxy = "proxy_detected" if any(k in G for k in ("proxyjump", "proxycommand")) else "none"
 
     return {

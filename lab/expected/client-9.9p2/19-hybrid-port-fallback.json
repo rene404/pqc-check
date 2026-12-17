@@ -1,0 +1,125 @@
+{
+  "fixture": {
+    "client_version": "9.9p2",
+    "scenario": "19-hybrid-port-fallback",
+    "raw_log": "lab/runs/client-9.9p2/19-hybrid-port-fallback/ssh-vv.log"
+  },
+  "target": {
+    "host": "lab-hybrid",
+    "port": 2222,
+    "connected_ip": "172.30.0.10"
+  },
+  "client": {
+    "version": "OpenSSH_9.9p2",
+    "profile": "port-2222",
+    "mode": "profile",
+    "effective_kexalgorithms": [
+      "sntrup761x25519-sha512",
+      "sntrup761x25519-sha512@openssh.com",
+      "mlkem768x25519-sha256",
+      "curve25519-sha256",
+      "curve25519-sha256@libssh.org",
+      "ecdh-sha2-nistp256",
+      "ecdh-sha2-nistp384",
+      "ecdh-sha2-nistp521",
+      "diffie-hellman-group-exchange-sha256",
+      "diffie-hellman-group16-sha512",
+      "diffie-hellman-group18-sha512",
+      "diffie-hellman-group14-sha256"
+    ],
+    "strict_host_key_checking": "ask",
+    "known_hosts_state": {
+      "entry_present": true,
+      "types": [
+        "ecdsa-sha2-nistp256",
+        "ssh-ed25519",
+        "ssh-mldsa44-ed25519",
+        "ssh-rsa"
+      ]
+    },
+    "proxy": "none"
+  },
+  "server": {
+    "banner": "OpenSSH_10.6"
+  },
+  "kex": {
+    "algorithm": "sntrup761x25519-sha512",
+    "pq_class": "hybrid_pq",
+    "completed": true
+  },
+  "host_key": {
+    "algorithm": "ssh-ed25519",
+    "pq_class": "classical",
+    "trust": "verified"
+  },
+  "user_auth": "not_evaluated",
+  "events": [
+    "kex_selected",
+    "host_key_verified",
+    "newkeys_sent",
+    "newkeys_received"
+  ],
+  "termination": {
+    "reason": "auth_denied",
+    "source": "log"
+  },
+  "evidence": {
+    "target.connected_ip": [
+      {
+        "line": 7,
+        "text": "debug1: Connecting to lab-hybrid [172.30.0.10] port 2222."
+      },
+      {
+        "line": 10,
+        "text": "debug1: Connection established."
+      }
+    ],
+    "server.banner": [
+      {
+        "line": 24,
+        "text": "debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6"
+      }
+    ],
+    "kex.algorithm": [
+      {
+        "line": 58,
+        "text": "debug1: kex: algorithm: sntrup761x25519-sha512"
+      }
+    ],
+    "host_key.algorithm": [
+      {
+        "line": 59,
+        "text": "debug1: kex: host key algorithm: ssh-ed25519"
+      }
+    ],
+    "kex.completed": [
+      {
+        "line": 77,
+        "text": "debug1: SSH2_MSG_NEWKEYS sent"
+      },
+      {
+        "line": 81,
+        "text": "debug1: SSH2_MSG_NEWKEYS received"
+      }
+    ],
+    "host_key.trust": [
+      {
+        "line": 71,
+        "text": "debug1: Host 'lab-hybrid' is known and matches the ED25519 host key."
+      }
+    ],
+    "termination.reason": [
+      {
+        "line": 107,
+        "text": "labuser@lab-hybrid: Permission denied (publickey)."
+      }
+    ],
+    "client.known_hosts_state": [
+      {
+        "line": 73,
+        "text": "debug1: found matching key w/out port"
+      }
+    ]
+  },
+  "missing_evidence": []
+}

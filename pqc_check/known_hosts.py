@@ -4,8 +4,9 @@ Read only. Follows OpenSSH's file format (sshd(8) "SSH_KNOWN_HOSTS FILE
 FORMAT"): comma-separated host patterns with `*`/`?` wildcards and `!`
 negation, hashed names `|1|salt|HMAC-SHA1(salt, name)` (hostfile.c), and
 `[host]:port` for ports other than 22 (put_host_port() in misc.c).
-Lines with a marker (@cert-authority, @revoked) are not plain host keys and
-are skipped.
+Lines with a marker (@cert-authority, @revoked) are not plain host keys:
+known_host_key_types() skips them, entries_for() keeps them (hostfile.c
+check_markers(): the marker comes before the host patterns).
 """
 import base64
 import hashlib
@@ -67,3 +68,41 @@ def known_host_key_types(text: str, host: str, port: int = 22) -> list:
         if hosts_match(fields[0], name):
             types.add(fields[1])
     return sorted(types)
+
+
+def _matching_patterns(field: str, name: str) -> list:
+    """The patterns of a host field that make it match name, [] if it does
+    not match. A hashed field is one name and is kept whole."""
+    if field.startswith(HASH_MAGIC):
+        return [field] if _hashed_match(field, name) else []
+    matched = []
+    for pattern in field.split(","):
+        if pattern.startswith("!"):
+            if _pattern_match(name, pattern[1:].lower()):
+                return []
+        elif _pattern_match(name, pattern.lower()):
+            matched.append(pattern)
+    return matched
+
+
+def entries_for(text: str, names: list) -> str:
+    """Only the lines that apply to one of names (host_key_name() form),
+    for sharing raw data: other host names and patterns on a matching line
+    are dropped (negations cannot matter for a name that matched), and so
+    are comments. Lines that apply to nothing in names are left out."""
+    names = [n.lower() for n in names if n]
+    out = []
+    for line in text.splitlines():
+        fields = line.split()
+        if not fields or fields[0].startswith("#"):
+            continue
+        marker = [fields.pop(0)] if fields[0].startswith("@") else []
+        if len(fields) < 3:
+            continue
+        hosts, keytype, key = fields[:3]
+        keep = []
+        for name in names:
+            keep += [p for p in _matching_patterns(hosts, name) if p not in keep]
+        if keep:
+            out.append(" ".join(marker + [",".join(keep), keytype, key]))
+    return "".join(f"{l}\n" for l in out)

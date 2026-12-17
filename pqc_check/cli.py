@@ -6,7 +6,8 @@ from pathlib import Path
 
 from . import __version__
 from .measure import NOTE, Measurement, MeasurementError, measure
-from .parser import build_report
+from .known_hosts import entries_for
+from .parser import build_report, known_hosts_names
 
 
 def full_report(m: Measurement, raw_dir) -> dict:
@@ -28,15 +29,17 @@ def full_report(m: Measurement, raw_dir) -> dict:
 
 def save_raw(m: Measurement, report: dict, raw_dir: Path) -> None:
     """Write all raw files or none: on an error the files written so far are
-    removed again and the error is raised."""
+    removed again and the error is raised. known_hosts is reduced to the
+    lines for the target; the measurement itself used the full copy."""
+    names = known_hosts_names(m.ssh_g, m.run.target, m.run.resolved_ip)
     files = {
         "args.txt": "\n".join(m.args) + "\n",
         "ssh-V.txt": m.ssh_v,
         "ssh-G.txt": m.ssh_g,
         "ssh-G.stderr": m.ssh_g_stderr,
         "ssh-vv.log": m.log,
-        "known_hosts.before": m.known_hosts_before,
-        "known_hosts.after": m.known_hosts_after,
+        "known_hosts.before": entries_for(m.known_hosts_before, names),
+        "known_hosts.after": entries_for(m.known_hosts_after, names),
         "report.json": json.dumps(report, indent=2) + "\n",
     }
     written = []

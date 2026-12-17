@@ -176,10 +176,12 @@ to the format with **Changed values**.
 `--raw-dir` keeps what is needed to check a result. known_hosts is reduced to
 the lines ssh looks up for this target, including an entry without the port
 if ssh found the key that way (other host names and comments on those lines
-removed); everything else is written as ssh printed it.
+removed; wildcards and negations that apply to a looked-up name stay, so a
+line still matches as in your file); everything else is written as ssh printed it.
 
 The files are still **sensitive**: user name, home directory paths, host
-names, IP addresses, host key fingerprints and your effective ssh
+names, IP addresses, host key fingerprints, known_hosts patterns that may
+reveal internal name or address ranges, and your effective ssh
 configuration (`ssh-G.txt`), including commands from `Match exec`,
 `ProxyCommand` or `KnownHostsCommand`. Read them and replace what you do not
 want to publish before attaching them to a public issue. Automatic redaction

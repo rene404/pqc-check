@@ -26,7 +26,8 @@ P = {
     "kex_selected": r"debug1: kex: algorithm: (?!\(no match\)).*",
     "kex_no_match": r"debug1: kex: algorithm: \(no match\)",
     "unable_negotiate": r"Unable to negotiate with .*",
-    "host_key_alg": r"debug1: kex: host key algorithm: .*",
+    "host_key_alg": r"debug1: kex: host key algorithm: (?!\(no match\)).*",
+    "host_key_no_match": r"debug1: kex: host key algorithm: \(no match\)",
     "server_host_key": r"debug1: Server host key: .*",
     "host_key_verified": r"debug1: Host '.*' is known and matches the .* host key\.",
     "host_key_unknown_strict": r"No .* host key is known for .* and you have requested strict checking\.",
@@ -81,6 +82,20 @@ S = {
         events=["kex_selected", "host_key_added", "newkeys_sent", "newkeys_received"], term="auth_denied"),
     "15-unresolvable-default": dict(kex=None, hk=None, completed=False, trust=None, banner=False,
         events=[], term="connect_failed"),
+    # Negotiation fails after the key exchange was selected (kex.c order:
+    # kex, host key, then ciphers/MACs/compression).
+    "16-ed25519only-hostkey-ecdsa": dict(kex="DEFAULT", hk=None, completed=False, trust=None,
+        events=["kex_selected", "host_key_no_match"], term="no_host_key_match"),
+    "17-hybrid-cipher-cbc": dict(kex="DEFAULT", hk="ssh-ed25519", completed=False, trust=None,
+        events=["kex_selected"], term="no_cipher_match"),
+}
+# Text after "Unable to negotiate with …: " per reason (ssherr.c:93-102).
+NEGOTIATE_TEXT = {
+    "no_kex_match": "no matching key exchange method found",
+    "no_host_key_match": "no matching host key type found",
+    "no_cipher_match": "no matching cipher found",
+    "no_mac_match": "no matching MAC found",
+    "no_compression_match": "no matching compression method found",
 }
 DEFAULT_KEX = {"10.6p2": "mlkem768x25519-sha256", "9.9p2": "sntrup761x25519-sha512",
                "ubuntu-24.04": "sntrup761x25519-sha512@openssh.com",
@@ -88,6 +103,7 @@ DEFAULT_KEX = {"10.6p2": "mlkem768x25519-sha256", "9.9p2": "sntrup761x25519-sha5
 VERSIONS = list(DEFAULT_KEX)
 EVENT_EVIDENCE = {
     "kex_selected": ["kex_selected"], "kex_no_match": ["kex_no_match", "unable_negotiate"],
+    "host_key_no_match": ["host_key_no_match", "unable_negotiate"],
     "host_key_verified": ["host_key_verified"], "newkeys_sent": ["newkeys_sent"],
     "newkeys_received": ["newkeys_received"], "client_pq_warning": ["pq_warning"],
     "host_key_added_observe": ["host_key_added"], "host_key_added": ["host_key_added"],
@@ -165,7 +181,11 @@ def build(v, sid, spec):
         need("host_key.algorithm", "host_key_alg", f"host key algorithm: {spec['hk']}")
     else:
         forbid("host_key_alg")
-        missing.append({"field": "host_key.algorithm", "reason": "key exchange did not reach host key selection"})
+        if spec["term"] == "no_host_key_match":
+            need("host_key.algorithm", "host_key_no_match")
+        else:
+            forbid("host_key_no_match")
+            missing.append({"field": "host_key.algorithm", "reason": "key exchange did not reach host key selection"})
     # completed
     if spec["completed"]:
         need("kex.completed", "newkeys_sent"); need("kex.completed", "newkeys_received")
@@ -211,8 +231,8 @@ def build(v, sid, spec):
         need("termination.reason", "auth_denied")
     elif term == "connect_failed":
         need("termination.reason", "connect_failed")
-    elif term == "no_kex_match":
-        need("termination.reason", "unable_negotiate")
+    elif term in NEGOTIATE_TEXT:
+        need("termination.reason", "unable_negotiate", f": {NEGOTIATE_TEXT[term]}. Their offer:")
     elif term == "host_key_rejected":
         need("termination.reason", "host_key_verification_failed")
     elif term == "timeout":

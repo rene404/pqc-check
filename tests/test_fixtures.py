@@ -56,7 +56,7 @@ def fixtures():
 
 class FixtureTest(unittest.TestCase):
     def test_fixtures_present(self):
-        self.assertEqual(len(list(fixtures())), 52)
+        self.assertEqual(len(list(fixtures())), 60)
 
     def test_reports_match_expected(self):
         for expected_path, run_dir in fixtures():

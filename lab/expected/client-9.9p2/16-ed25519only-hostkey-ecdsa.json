@@ -1,0 +1,91 @@
+{
+  "fixture": {
+    "client_version": "9.9p2",
+    "scenario": "16-ed25519only-hostkey-ecdsa",
+    "raw_log": "lab/runs/client-9.9p2/16-ed25519only-hostkey-ecdsa/ssh-vv.log"
+  },
+  "target": {
+    "host": "lab-ed25519-only",
+    "port": 22,
+    "resolved_ip": "172.30.0.6"
+  },
+  "client": {
+    "version": "OpenSSH_9.9p2",
+    "profile": "hostkey-ecdsa-only",
+    "mode": "profile",
+    "effective_kexalgorithms": [
+      "sntrup761x25519-sha512",
+      "sntrup761x25519-sha512@openssh.com",
+      "mlkem768x25519-sha256",
+      "curve25519-sha256",
+      "curve25519-sha256@libssh.org",
+      "ecdh-sha2-nistp256",
+      "ecdh-sha2-nistp384",
+      "ecdh-sha2-nistp521",
+      "diffie-hellman-group-exchange-sha256",
+      "diffie-hellman-group16-sha512",
+      "diffie-hellman-group18-sha512",
+      "diffie-hellman-group14-sha256"
+    ],
+    "strict_host_key_checking": "ask",
+    "known_hosts_state": {
+      "entry_present": false,
+      "types": []
+    },
+    "proxy": "none"
+  },
+  "server": {
+    "banner": "OpenSSH_10.6"
+  },
+  "kex": {
+    "algorithm": "sntrup761x25519-sha512",
+    "pq_class": "hybrid_pq",
+    "completed": false
+  },
+  "host_key": {
+    "algorithm": null,
+    "pq_class": null,
+    "trust": null
+  },
+  "user_auth": "not_evaluated",
+  "events": [
+    "kex_selected",
+    "host_key_no_match"
+  ],
+  "termination": {
+    "reason": "no_host_key_match",
+    "source": "log"
+  },
+  "evidence": {
+    "server.banner": [
+      {
+        "line": 24,
+        "text": "debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6"
+      }
+    ],
+    "kex.algorithm": [
+      {
+        "line": 56,
+        "text": "debug1: kex: algorithm: sntrup761x25519-sha512"
+      }
+    ],
+    "host_key.algorithm": [
+      {
+        "line": 57,
+        "text": "debug1: kex: host key algorithm: (no match)"
+      }
+    ],
+    "termination.reason": [
+      {
+        "line": 58,
+        "text": "Unable to negotiate with 172.30.0.6 port 22: no matching host key type found. Their offer: ssh-ed25519"
+      }
+    ]
+  },
+  "missing_evidence": [
+    {
+      "field": "host_key.trust",
+      "reason": "no host key received"
+    }
+  ]
+}

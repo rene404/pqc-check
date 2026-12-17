@@ -43,6 +43,17 @@ _RX = {name: re.compile(p) for name, p in PATTERNS.items()}
 
 NO_MATCH = "(no match)"
 
+# Text after "Unable to negotiate with <host> port <n>: " (packet.c, the
+# ssh_err() strings of ssherr.c) -> termination.reason.
+NEGOTIATE_REASONS = {
+    "no matching key exchange method found": "no_kex_match",
+    "no matching host key type found": "no_host_key_match",
+    "no matching cipher found": "no_cipher_match",
+    "no matching MAC found": "no_mac_match",
+    "no matching compression method found": "no_compression_match",
+}
+_NEGOTIATE_TEXT = re.compile(r"Unable to negotiate with .* port \d+: (?P<what>.*?)\. Their offer: .*")
+
 
 @dataclass(frozen=True)
 class RunInfo:
@@ -134,11 +145,12 @@ def build_report(run: RunInfo, ssh_v: str, ssh_g: str, log: str, known_hosts: st
     if completed:
         add("kex.completed", [sent, received])
 
-    # Host key.
+    # Host key. "(no match)": no algorithm in common; the line is the evidence.
     host_key_alg = None
     if hit := lg.first("host_key_alg"):
-        host_key_alg = hit[2]["alg"]
         add("host_key.algorithm", [hit])
+        if hit[2]["alg"] != NO_MATCH:
+            host_key_alg = hit[2]["alg"]
     else:
         missing.append({"field": "host_key.algorithm",
                         "reason": "key exchange did not reach host key selection"})
@@ -205,8 +217,13 @@ def _trust(run, lg, add, missing):
 def _termination(run, lg, add):
     if run.timed_out:
         return {"reason": "timeout", "source": "runner", "ssh_exit": run.exit_code}
+    if hit := lg.first("unable_to_negotiate"):
+        add("termination.reason", [hit])
+        m = _NEGOTIATE_TEXT.fullmatch(hit[1])
+        # A text this parser does not know is not guessed.
+        reason = NEGOTIATE_REASONS.get(m["what"], "negotiation_failed") if m else "negotiation_failed"
+        return {"reason": reason, "source": "log"}
     for name, reason in (
-        ("unable_to_negotiate", "no_kex_match"),
         ("connect_failed", "connect_failed"),
         ("host_key_verification_failed", "host_key_rejected"),
         ("auth_denied", "auth_denied"),
@@ -224,6 +241,8 @@ def _events(run, lg):
         name = None
         if m := _RX["kex"].fullmatch(line):
             name = "kex_no_match" if m["alg"] == NO_MATCH else "kex_selected"
+        elif (m := _RX["host_key_alg"].fullmatch(line)) and m["alg"] == NO_MATCH:
+            name = "host_key_no_match"
         elif _RX["host_key_verified"].fullmatch(line):
             name = "host_key_verified"
         elif _RX["host_key_added"].fullmatch(line):

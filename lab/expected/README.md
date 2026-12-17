@@ -55,6 +55,20 @@ KEX class / host key class: **H** = hybrid_pq, **C** = classical, – = not reac
 
 12 and 13 exist for client 10.6p2 only. Status of 12/13: approved by the author (2026-12-03).
 
+### Negotiation failures (all four clients)
+
+| # | KEX algorithm | KEX | completed | Host key algorithm | HK | Trust | Events | Termination |
+|---|---|---|---|---|---|---|---|---|
+| 16 | default of the client | H / C (22.04) | no | – (`(no match)` is the evidence, as for KEX in 04) | – | – | kex_selected, **host_key_no_match** | **no_host_key_match** |
+| 17 | default of the client | H / C (22.04) | no | ssh-ed25519 | C | – | kex_selected | **no_cipher_match** |
+
+The key exchange was selected but never used (`completed: false`), as in
+06/07. `termination.reason` follows the text after `Unable to negotiate with
+…:` (`ssherr.c:93-102`): `no_kex_match`, `no_host_key_match`,
+`no_cipher_match`, `no_mac_match`, `no_compression_match`; MAC and compression
+have no lab scenario. v0.1.1 reported all of them as `no_kex_match`.
+**Status of 16/17: approved by the author (2026-12-17).**
+
 ### Ubuntu clients
 
 | # | Client | KEX algorithm | KEX | completed | Host key | Trust | Termination |

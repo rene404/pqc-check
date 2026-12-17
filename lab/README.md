@@ -26,11 +26,13 @@ is recreated.
 |---|---|
 | `compose.yaml`, `openssh/Dockerfile` | lab definition; lab files are copied into the image (no bind mounts) |
 | `openssh/Dockerfile.distro` | client with the distribution's `openssh-client` package (servers stay on the source build) |
-| `servers/<name>/sshd_config` | `lab-hybrid` (OpenSSH defaults), `lab-classic` (`KexAlgorithms curve25519-sha256`), `lab-none-auth` (accepts `none`) |
+| `servers/<name>/sshd_config` | `lab-hybrid` (OpenSSH defaults), `lab-classic` (`KexAlgorithms curve25519-sha256`), `lab-none-auth` (accepts `none`), `lab-ed25519-only` (only an Ed25519 host key) |
 | `profiles/<name>/ssh_config` | client profiles |
 
-Every server has host keys of all types `ssh-keygen -A` creates in 10.6
-(ed25519, ecdsa, rsa, mldsa44-ed25519). `known_hosts/all` lists all of them;
+Every server except `lab-ed25519-only` has host keys of all types
+`ssh-keygen -A` creates in 10.6 (ed25519, ecdsa, rsa, mldsa44-ed25519).
+`lab-ed25519-only` has one Ed25519 key and is in no known_hosts file
+(scenario 16 ends before host key verification). `known_hosts/all` lists all of them;
 `known_hosts/mldsa-only` only lab-hybrid's ML-DSA key.
 | `scenarios/NN-*.env` | target, profile, mode, the expectation from PLAN.md |
 | `scripts/measure.sh` | one measurement inside the client container |
@@ -56,7 +58,7 @@ CLIENT_VERSION=ubuntu-24.04 lab/scripts/run-all.sh   # distribution build
 docker compose -f lab/compose.yaml down -v   # remove lab incl. keys
 ```
 
-Per run, `runs/client-<version>/<scenario>/` contains (plus one `environment.txt` per version):
+Per run, `runs/client-<version>/<scenario>/` contains (plus one `environment.txt` per version, written by full runs only):
 
 | File | Content |
 |---|---|
@@ -67,6 +69,7 @@ Per run, `runs/client-<version>/<scenario>/` contains (plus one `environment.txt
 | `known_hosts.before/after/sources` | temp copy used for the run, and the hashed source files |
 | `server.log` | sshd log for the run window (`LogLevel VERBOSE`) |
 | `setup.log` | scenario 09 only: master connection before/after |
+| `environment.txt` | images and client version of this run (runs from 16 on; older runs: the version's `environment.txt`) |
 
 ## Verified results, client 10.6p2 (step 3 of the milestone)
 
@@ -143,6 +146,29 @@ contains `sntrup761x25519-sha512@openssh.com`, but only in sixth place behind
 `curve25519-sha256` and the ECDH methods; the server supports both, so the
 client's first choice, curve25519-sha256, wins.
 
+## Negotiation failures (scenarios 16, 17), all four clients
+
+Checked by hand against `runs/client-*/16-*/ssh-vv.log` and `…/17-*/ssh-vv.log`
+(server side: `server.log`). OpenSSH chooses in this order: key exchange,
+host key algorithm, then cipher/MAC/compression per direction (`kex.c`
+`kex_choose_conf()`); each failure ends with the same
+`Unable to negotiate with %s: %s. Their offer: %s` (`packet.c:2098`), the
+`%s` being one of five texts (`ssherr.c:93-102`).
+
+| # | Scenario | Evidence (log lines), same for all four clients | Observation |
+|---|---|---|---|
+| 16 | lab-ed25519-only, hostkey-ecdsa-only (`HostKeyAlgorithms ecdsa-sha2-nistp256`) | `kex: algorithm: <client default>`, `kex: host key algorithm: (no match)`, `Unable to negotiate … no matching host key type found. Their offer: ssh-ed25519`, no `Server host key:`, no NEWKEYS | key exchange selected, never used; no host key algorithm |
+| 17 | lab-hybrid, cipher-cbc-only (`Ciphers aes128-cbc`) | `kex: algorithm: <client default>`, `kex: host key algorithm: ssh-ed25519`, `Unable to negotiate … no matching cipher found. Their offer: chacha20-poly1305@openssh.com,…`, no `Server host key:`, no NEWKEYS | key exchange and host key algorithm selected, never used |
+
+`<client default>`: `mlkem768x25519-sha256` (10.6p2), `sntrup761x25519-sha512`
+(9.9p2), `curve25519-sha256` (Ubuntu 22.04), `sntrup761x25519-sha512@openssh.com`
+(Ubuntu 24.04), as in scenario 01. All four clients still support
+`aes128-cbc` and `ecdsa-sha2-nistp256`, so `ssh -G` succeeds everywhere.
+
+Source builds in these runs use OpenSSL 3.5.10 (rebuilt image); scenarios
+01–15 were recorded with 3.5.9. The negotiation does not depend on it; each
+new run directory has its own `environment.txt`.
+
 ## Findings that matter for the parser
 
 1. **The PQ warning is not a reliable signal.** The client prints it only if
@@ -201,6 +227,12 @@ client's first choice, curve25519-sha256, wins.
 14. **A distribution's LTS client can be classical by default.** Ubuntu 22.04
     negotiates `curve25519-sha256` with a server that offers ML-KEM and sntrup
     (see the Ubuntu table above).
+15. **`Unable to negotiate` does not mean "no key exchange".** The text after
+    the colon names what failed. A host key mismatch also logs
+    `kex: host key algorithm: (no match)` (`kex.c:925`), the same literal as
+    for key exchange; a cipher mismatch comes after both algorithms were
+    selected (scenarios 16, 17). v0.1.1 reports all of these as
+    `no_kex_match` and takes `(no match)` as a host key algorithm name.
 
 ## Experiment: sessions over an existing master connection
 

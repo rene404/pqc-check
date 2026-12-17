@@ -87,6 +87,12 @@ class CliTest(unittest.TestCase):
         self.assertEqual(r["target"]["resolved_ip"], want["target"]["resolved_ip"])
         self.assertEqual(r["measurement"]["known_hosts_sources"], [str(self.user_kh)])
 
+    def test_schema_version_first(self):
+        rc, r = self.run_cli()
+        self.assertEqual(rc, 0)
+        self.assertEqual(next(iter(r)), "schema_version")
+        self.assertEqual(r["schema_version"], "1.0.0")
+
     def test_user_known_hosts_never_written(self):
         before = self.user_kh.read_bytes()
         self.run_cli()

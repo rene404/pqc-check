@@ -9,6 +9,10 @@ from .measure import NOTE, Measurement, MeasurementError, measure
 from .known_hosts import entries_for
 from .parser import build_report, known_hosts_names
 
+# Version of the JSON report format, independent of the tool version.
+# See README "Report format versions".
+SCHEMA_VERSION = "1.0.0"
+
 
 def full_report(m: Measurement, raw_dir) -> dict:
     report = build_report(run=m.run, ssh_v=m.ssh_v, ssh_g=m.ssh_g, log=m.log,
@@ -18,6 +22,7 @@ def full_report(m: Measurement, raw_dir) -> dict:
         report["termination"] = {"reason": "not_measured", "source": "runner",
                                  "detail": "ProxyJump/ProxyCommand configured; proxy chains are not measured in v0.1"}
     return {
+        "schema_version": SCHEMA_VERSION,
         "tool": {"name": "pqc-check", "version": __version__},
         "timestamp": m.timestamp,
         **report,

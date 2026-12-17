@@ -1,0 +1,3 @@
+Connection from 172.30.0.7 port 60188 on 172.30.0.4 port 22 rdomain ""
+Unable to negotiate with 172.30.0.7 port 60188: no matching cipher found. Their offer: aes128-cbc [preauth]
+srclimit_penalise: ipv4: new 172.30.0.7/32 deferred penalty of 1.000 seconds for penalty: connections without attempting authentication

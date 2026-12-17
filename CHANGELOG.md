@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- JSON report: new first field `schema_version` (`1.0.0`), versioned
+  separately from the tool; rules in the README ("Report format versions").
+  Reports without it are from 0.1.0/0.1.1.
 - `--raw-dir`: directory `0700`, files `0600`.
 - `--raw-dir`: `known_hosts.before`/`.after` hold only the lines ssh looks up
   for the target (HostKeyAlias, or HostName with port; the address too with
@@ -10,6 +13,18 @@
   full copy of the user's known_hosts. The measurement still uses the full
   copy.
 - README, `--help` and the issue template warn that raw data is sensitive.
+- **Changed values:** `Unable to negotiate` is reported by cause:
+  `termination.reason` `no_host_key_match`, `no_cipher_match`,
+  `no_mac_match`, `no_compression_match` (new), `no_kex_match` (now only for
+  key exchange), `negotiation_failed` for an unknown text. v0.1.1 reported
+  all of them as `no_kex_match`.
+- **Changed values:** with no host key algorithm in common,
+  `host_key.algorithm` is `null` (was the string `"(no match)"`, class
+  `unknown`); new event `host_key_no_match`.
+- Lab: scenarios 16 (no common host key algorithm) and 17 (no common cipher)
+  with all four clients (60 expected reports); a new server
+  `lab-ed25519-only`. `run-all.sh` keeps `environment.txt` on partial runs
+  and no longer skips `server.log` at random.
 - Fix: `client.known_hosts_state` with `HostKeyAlias` on a port other than 22
   looked up `[alias]:port`; ssh looks up the alias without a port.
 

@@ -1,0 +1,2 @@
+Connection from 172.30.0.7 port 57520 on 172.30.0.5 port 22 rdomain ""
+Unable to negotiate with 172.30.0.7 port 57520: no matching host key type found. Their offer: ecdsa-sha2-nistp256 [preauth]

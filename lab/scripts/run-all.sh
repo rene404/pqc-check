@@ -16,7 +16,7 @@ mkdir -p "$RUNS"
 
 "${DC[@]}" up -d --build --force-recreate
 "${DC[@]}" exec -T client bash -c '
-  for h in lab-hybrid lab-classic lab-none-auth; do
+  for h in lab-hybrid lab-classic lab-none-auth lab-ed25519-only; do
     for i in $(seq 50); do (echo > /dev/tcp/$h/22) 2>/dev/null && break; sleep 0.2; done
   done'
 
@@ -33,7 +33,10 @@ mkdir -p "$RUNS"
   echo "base_image=$(sed -n 's/^ARG BASE_IMAGE=//p' openssh/Dockerfile)"
   echo "client_ssh_version=$("${DC[@]}" exec -T client ssh -V 2>&1)"
   echo "docker=$(docker version --format '{{.Server.Version}}')"
-} > "$RUNS/environment.txt"
+} > "$RUNS/.environment.new"
+# Every run directory records the environment it ran in. The shared
+# environment.txt is only replaced by a full run; a partial run must not
+# rewrite it for scenarios it did not run.
 
 cm() { "${DC[@]}" exec -T client ssh -F /lab/profiles/controlmaster/ssh_config "$@" lab-hybrid 2>&1; }
 
@@ -74,10 +77,19 @@ for f in scenarios/*.env; do
       printf '%s' "$setup_log" > "$RUNS/$id/setup.log"
     fi
     sleep 1
-    if [ "$TARGET" != lab-closed ] && "${DC[@]}" config --services | grep -qx "$TARGET"; then
+    # Not `config --services | grep -q`: with pipefail an early grep exit can
+    # fail the pipeline (SIGPIPE) and the server log is skipped.
+    if [ "$TARGET" != lab-closed ] && grep -qx "$TARGET" <<< "$("${DC[@]}" config --services)"; then
       "${DC[@]}" logs --no-log-prefix --since "$since" "$TARGET" > "$RUNS/$id/server.log" 2>&1 || true
     fi
     cp "$f" "$RUNS/$id/scenario.env"
+    cp "$RUNS/.environment.new" "$RUNS/$id/environment.txt"
     grep -E '^ssh_exit|^profile_known' "$RUNS/$id/run.txt" | sed 's/^/   /'
   )
 done
+
+if [ ${#selected[@]} -eq 0 ]; then
+  mv "$RUNS/.environment.new" "$RUNS/environment.txt"
+else
+  rm -f "$RUNS/.environment.new"
+fi

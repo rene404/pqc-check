@@ -108,12 +108,27 @@ Evidence (ssh -vv log line)
 | `host_key.algorithm`, `host_key.pq_class` | Algorithm the server authenticated itself with in **this** connection. |
 | `host_key.trust` | `verified`, `unknown`, `changed` or `not_verified_observe_mode`. Independent of the algorithm class. |
 | `events` | What was observed, in log order, e.g. `none_auth_accepted`. |
-| `termination` | Why the run ended (`auth_denied`, `host_key_rejected`, `no_kex_match`, `connect_failed`, `timeout`, `not_measured`, `unknown`) and whether the log or pqc-check itself saw it. |
+| `termination` | Why the run ended (`auth_denied`, `host_key_rejected`, `connect_failed`, `timeout`, `not_measured`, `unknown`; for `Unable to negotiate`: `no_kex_match`, `no_host_key_match`, `no_cipher_match`, `no_mac_match`, `no_compression_match`, or `negotiation_failed` for a text pqc-check does not know) and whether the log or pqc-check itself saw it. |
 | `evidence` / `missing_evidence` | Log lines (with line numbers) behind each value; values a run could not provide are `null` with a reason. |
 
 Classes come from explicit name lists ([pqc_check/algorithms.py](pqc_check/algorithms.py));
 a name not on a list is `unknown`, never guessed. `hybrid_pq` means a hybrid
 of a post-quantum and a classical scheme, as used by OpenSSH.
+
+### Report format versions
+
+`schema_version` (first field of the JSON report, from 0.1.2 on, starting at
+`1.0.0`) versions the report format, independently of `tool.version`:
+
+- **major**: a field or value is removed, renamed or changes its meaning;
+- **minor**: a new field, or a new value for a field with a fixed set of
+  values (`termination.reason`, `events`, `trust`, `pq_class`, ...);
+- **patch**: no change to fields or values (e.g. a parser fix).
+
+New values can break code that expects only the values it knows: treat an
+unknown value as unknown, not as an error. Reports without `schema_version`
+come from 0.1.0/0.1.1 (legacy). The [CHANGELOG](CHANGELOG.md) marks changes
+to the format with **Changed values**.
 
 ## What it does to your system
 

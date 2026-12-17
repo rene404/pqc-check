@@ -20,18 +20,21 @@ services:
 
   lab-hybrid:
     <<: *openssh
+    networks: { labnet: { ipv4_address: "${LAB_NET_PREFIX:-172.30.0}.10" } }
     environment: { LAB_SERVER: lab-hybrid }
     command: ["/bin/sh", "/lab/scripts/server-entrypoint.sh"]
     depends_on: { setup: { condition: service_completed_successfully } }
 
   lab-classic:
     <<: *openssh
+    networks: { labnet: { ipv4_address: "${LAB_NET_PREFIX:-172.30.0}.11" } }
     environment: { LAB_SERVER: lab-classic }
     command: ["/bin/sh", "/lab/scripts/server-entrypoint.sh"]
     depends_on: { setup: { condition: service_completed_successfully } }
 
   lab-none-auth:
     <<: *openssh
+    networks: { labnet: { ipv4_address: "${LAB_NET_PREFIX:-172.30.0}.12" } }
     environment: { LAB_SERVER: lab-none-auth, LAB_EMPTY_PASSWORD: "1" }
     command: ["/bin/sh", "/lab/scripts/server-entrypoint.sh"]
     depends_on: { setup: { condition: service_completed_successfully } }
@@ -39,6 +42,7 @@ services:
   # Only an Ed25519 host key (no host key algorithm match, scenario 16).
   lab-ed25519-only:
     <<: *openssh
+    networks: { labnet: { ipv4_address: "${LAB_NET_PREFIX:-172.30.0}.13" } }
     environment: { LAB_SERVER: lab-ed25519-only }
     command: ["/bin/sh", "/lab/scripts/server-entrypoint.sh"]
     depends_on: { setup: { condition: service_completed_successfully } }
@@ -46,6 +50,7 @@ services:
   # Reachable host with nothing listening on port 22 (connect_failed).
   lab-closed:
     <<: *openssh
+    networks: { labnet: { ipv4_address: "${LAB_NET_PREFIX:-172.30.0}.14" } }
     command: ["sleep", "infinity"]
 
   # Client version is selectable (CLIENT_VERSION/CLIENT_SHA256, or for a
@@ -67,6 +72,13 @@ services:
 volumes:
   lab-state:
 
+# Fixed /24 (prefix configurable with LAB_NET_PREFIX if it collides with a
+# local network): servers have fixed addresses .10-.14, so scenarios and
+# references can name an address; other containers get one from .128/25.
 networks:
   labnet:
     internal: true
+    ipam:
+      config:
+        - subnet: "${LAB_NET_PREFIX:-172.30.0}.0/24"
+          ip_range: "${LAB_NET_PREFIX:-172.30.0}.128/25"

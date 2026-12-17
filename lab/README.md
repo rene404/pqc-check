@@ -44,6 +44,13 @@ Every server except `lab-ed25519-only` has host keys of all types
 | `scripts/client-env.sh` | reads `openssh/versions.txt` for `CLIENT_VERSION` (used by all lab scripts) |
 | `runs/client-<version>/<scenario>/` | raw evidence of the latest run per client version |
 
+The lab network is internal, `172.30.0.0/24`. The servers have fixed
+addresses: `lab-hybrid` .10, `lab-classic` .11, `lab-none-auth` .12,
+`lab-ed25519-only` .13, `lab-closed` .14; the client gets one from .128/25.
+If the subnet collides with a local network, set another prefix, e.g.
+`LAB_NET_PREFIX=10.99.0`. Runs recorded before 2026-12-17 used addresses that
+Docker assigned at random.
+
 `lab-closed` is a running container with nothing listening on port 22.
 `unresolvable.invalid` (scenario 15) is a name that cannot resolve (`.invalid`,
 RFC 2606).

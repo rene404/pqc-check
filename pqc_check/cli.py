@@ -45,6 +45,7 @@ def save_raw(m: Measurement, report: dict, raw_dir: Path) -> None:
             path = raw_dir / name
             written.append(path)
             path.write_text(content)
+            path.chmod(0o600)  # the directory is already owner only
     except OSError:
         for path in written:
             try:
@@ -122,7 +123,10 @@ def _create_raw_dir(raw_dir: Path) -> list:
         created.append(p)
         p = p.parent
     try:
-        raw_dir.mkdir(parents=True, exist_ok=False)
+        # Raw data names hosts, users and paths: owner only. mode= is
+        # reduced by the umask, chmod sets it exactly (no effect on Windows).
+        raw_dir.mkdir(parents=True, exist_ok=False, mode=0o700)
+        raw_dir.chmod(0o700)
     except OSError:
         _remove_created(created[1:])  # parents made before the failure
         raise

@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from .algorithms import classify_host_key, classify_kex
-from .known_hosts import known_host_key_types
+from .known_hosts import host_key_name, key_types_for
 
 # Full-line patterns, named after what they show.
 PATTERNS = {
@@ -86,6 +86,19 @@ def parse_ssh_g(text: str) -> dict:
     return config
 
 
+def known_hosts_names(ssh_g: str, target: str, ip: Optional[str] = None) -> list:
+    """Names ssh looks up in known_hosts (get_hostfile_hostname_ipaddr() in
+    sshconnect.c): HostKeyAlias as given, without a port; otherwise HostName
+    from `ssh -G` with put_host_port(); with CheckHostIP also the address."""
+    g = parse_ssh_g(ssh_g)
+    port = int(g.get("port", "22"))
+    alias = g.get("hostkeyalias")
+    names = [alias if alias else host_key_name((g.get("hostname") or target).lower(), port)]
+    if ip and g.get("checkhostip") == "yes":
+        names.append(host_key_name(ip, port))
+    return names
+
+
 def _ev(hit):
     line_no, text, _ = hit
     return {"line": line_no, "text": text}
@@ -136,8 +149,7 @@ def build_report(run: RunInfo, ssh_v: str, ssh_g: str, log: str, known_hosts: st
     termination = _termination(run, lg, add)
 
     port = int(g.get("port", "22"))
-    kh_host = g.get("hostkeyalias") or g.get("hostname") or run.target
-    kh_types = known_host_key_types(known_hosts, kh_host, port)
+    kh_types = key_types_for(known_hosts, known_hosts_names(ssh_g, run.target)[0])
 
     return {
         "target": {"host": run.target, "port": port, "resolved_ip": run.resolved_ip},

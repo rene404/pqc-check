@@ -132,6 +132,30 @@ class CliTest(unittest.TestCase):
         rc, _ = self.run_cli("--raw-dir", str(raw))
         self.assertEqual(rc, 2)
 
+    def test_raw_known_hosts_only_target_lines(self):
+        raw = Path(self.tmp.name) / "raw"
+        rc, r = self.run_cli("--raw-dir", str(raw))
+        self.assertEqual(rc, 0)
+        before = (raw / "known_hosts.before").read_text().splitlines()
+        after = (raw / "known_hosts.after").read_text().splitlines()
+        self.assertEqual(len(before), 4)
+        self.assertTrue(all(l.startswith("lab-hybrid ") for l in before + after))
+        self.assertEqual(before, after)  # the line the fake ssh appended is for another host
+
+    @unittest.skipIf(os.name == "nt", "POSIX permissions")
+    def test_raw_dir_owner_only(self):
+        raw = Path(self.tmp.name) / "a" / "raw"
+        old = os.umask(0o022)  # a common umask that would leave files world-readable
+        try:
+            rc, _ = self.run_cli("--raw-dir", str(raw))
+        finally:
+            os.umask(old)
+        self.assertEqual(rc, 0)
+        self.assertEqual(stat.S_IMODE(raw.stat().st_mode), 0o700)
+        files = list(raw.iterdir())
+        self.assertTrue(files)
+        for f in files:
+            self.assertEqual(stat.S_IMODE(f.stat().st_mode), 0o600, f.name)
 
     def test_raw_dir_not_creatable_fails_before_measuring(self):
         blocker = Path(self.tmp.name) / "file"

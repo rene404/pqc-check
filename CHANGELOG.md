@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- `--raw-dir`: directory `0700`, files `0600`.
+- `--raw-dir`: `known_hosts.before`/`.after` hold only the lines ssh looks up
+  for the target (HostKeyAlias, or HostName with port; the address too with
+  CheckHostIP), including matching `@cert-authority`/`@revoked` lines; other
+  host names and comments on those lines are removed. Previously they were a
+  full copy of the user's known_hosts. The measurement still uses the full
+  copy.
+- README, `--help` and the issue template warn that raw data is sensitive.
+- Fix: `client.known_hosts_state` with `HostKeyAlias` on a port other than 22
+  looked up `[alias]:port`; ssh looks up the alias without a port.
+
 ## 0.1.1 – 2026-12-03
 
 - Works with OpenSSH clients older than 8.7: `ForkAfterAuthentication` (8.7)

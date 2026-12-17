@@ -36,6 +36,11 @@
   a name with two addresses, the first refusing (64 expected reports).
   `cli-e2e.py` also checks `target.connected_ip`, against the address Docker
   reports for the server.
+- **Changed values:** on a port other than 22, `client.known_hosts_state`
+  counts the entry without the port when ssh found the key there (`found
+  matching key w/out port`, now the evidence for the field); `--raw-dir`
+  keeps that entry. v0.1.1 reported `entry_present: false` although ssh
+  trusted the key. Lab: scenarios 19/20 (72 expected reports).
 - Fix: `client.known_hosts_state` with `HostKeyAlias` on a port other than 22
   looked up `[alias]:port`; ssh looks up the alias without a port.
 

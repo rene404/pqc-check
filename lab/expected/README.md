@@ -103,6 +103,7 @@ Port 2222; known_hosts records `lab-hybrid` without a port only.
 
 No new event: the evidence line under `client.known_hosts_state` shows the
 lookup without the port.
+**Status of 19/20: approved by the author (2026-12-17).**
 
 ### Ubuntu clients
 

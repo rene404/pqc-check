@@ -36,6 +36,13 @@ services:
     command: ["/bin/sh", "/lab/scripts/server-entrypoint.sh"]
     depends_on: { setup: { condition: service_completed_successfully } }
 
+  # Only an Ed25519 host key (no host key algorithm match, scenario 16).
+  lab-ed25519-only:
+    <<: *openssh
+    environment: { LAB_SERVER: lab-ed25519-only }
+    command: ["/bin/sh", "/lab/scripts/server-entrypoint.sh"]
+    depends_on: { setup: { condition: service_completed_successfully } }
+
   # Reachable host with nothing listening on port 22 (connect_failed).
   lab-closed:
     <<: *openssh
@@ -55,7 +62,7 @@ services:
         OPENSSH_SHA256: "${CLIENT_SHA256:-9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b}"
         BASE_IMAGE: "${CLIENT_BASE_IMAGE:-debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0}"
     command: ["sleep", "infinity"]
-    depends_on: [lab-hybrid, lab-classic, lab-none-auth, lab-closed]
+    depends_on: [lab-hybrid, lab-classic, lab-none-auth, lab-ed25519-only, lab-closed]
 
 volumes:
   lab-state:

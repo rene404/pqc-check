@@ -1,0 +1,8 @@
+# Client profile "cipher-cbc-only": only aes128-cbc. The clients still support
+# it (cipher.c), the 10.6p2 server does not offer it by default
+# (myproposal.h KEX_SERVER_ENCRYPT): key exchange and host key algorithm are
+# selected, then no cipher matches.
+Host *
+    User labuser
+    UserKnownHostsFile /state/known_hosts/all
+    Ciphers aes128-cbc

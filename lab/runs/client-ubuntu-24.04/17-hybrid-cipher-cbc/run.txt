@@ -1,0 +1,9 @@
+target=lab-hybrid
+profile=cipher-cbc-only
+mode=profile
+timeout_seconds=15
+started=2026-12-17T13:48:58Z
+ended=2026-12-17T13:48:58Z
+ssh_exit=255
+resolved_ip=172.30.0.4
+profile_known_hosts_unchanged=yes

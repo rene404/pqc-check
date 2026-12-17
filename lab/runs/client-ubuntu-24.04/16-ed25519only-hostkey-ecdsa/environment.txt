@@ -1,0 +1,8 @@
+client_image=sha256:c00404f50c7b00e7f11602f1b42e36c95d367afb965a5bc9a058634ccc4699e4
+client_openssh=ubuntu-24.04 distribution build, base_image=ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+client_package=openssh-client 1:9.6p1-3ubuntu13.20
+server_image=sha256:0a5b4bad50fbfd6116ed0ac1b5a498c6757fe3c9d795c8e215f0f7fe7f0fc934
+server_openssh=10.6p2
+base_image=debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+client_ssh_version=OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024
+docker=29.9.3

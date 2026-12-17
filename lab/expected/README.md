@@ -67,7 +67,7 @@ The key exchange was selected but never used (`completed: false`), as in
 …:` (`ssherr.c:93-102`): `no_kex_match`, `no_host_key_match`,
 `no_cipher_match`, `no_mac_match`, `no_compression_match`; MAC and compression
 have no lab scenario. v0.1.1 reported all of them as `no_kex_match`.
-**Status of 16/17: pending approval by the author.**
+**Status of 16/17: approved by the author (2026-12-17).**
 
 ### Ubuntu clients
 

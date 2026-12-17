@@ -108,7 +108,7 @@ Evidence (ssh -vv log line)
 | `host_key.algorithm`, `host_key.pq_class` | Algorithm the server authenticated itself with in **this** connection. |
 | `host_key.trust` | `verified`, `unknown`, `changed` or `not_verified_observe_mode`. Independent of the algorithm class. |
 | `events` | What was observed, in log order, e.g. `none_auth_accepted`. |
-| `termination` | Why the run ended (`auth_denied`, `host_key_rejected`, `no_kex_match`, `connect_failed`, `timeout`, `not_measured`, `unknown`) and whether the log or pqc-check itself saw it. |
+| `termination` | Why the run ended (`auth_denied`, `host_key_rejected`, `connect_failed`, `timeout`, `not_measured`, `unknown`; for `Unable to negotiate`: `no_kex_match`, `no_host_key_match`, `no_cipher_match`, `no_mac_match`, `no_compression_match`, or `negotiation_failed` for a text pqc-check does not know) and whether the log or pqc-check itself saw it. |
 | `evidence` / `missing_evidence` | Log lines (with line numbers) behind each value; values a run could not provide are `null` with a reason. |
 
 Classes come from explicit name lists ([pqc_check/algorithms.py](pqc_check/algorithms.py));

@@ -128,6 +128,33 @@ class CliTest(unittest.TestCase):
         self.assertEqual(r["termination"]["reason"], "not_measured")
         self.assertFalse(any(c[0] == "-vv" for c in self.calls()))
 
+    def test_proxy_only_in_log(self):
+        # Scenario 21: ssh -G shows no proxy, the real run used one.
+        os.environ["FAKE_FIXTURE"] = str(ROOT / "lab" / "runs" / "client-10.6p2"
+                                         / "21-hybrid-proxy-match-exec")
+        rc, r = self.run_cli()
+        self.assertEqual(r["client"]["proxy"], "proxy_detected")
+        self.assertIsNone(r["target"]["connected_ip"])
+        self.assertEqual(r["termination"], {"reason": "auth_denied", "source": "log"})
+        self.assertTrue(any(c[0] == "-vv" for c in self.calls()))
+
+    def test_completion_unknown_in_table(self):
+        # A ProxyJump in the log: the table must not say "not completed".
+        fx = Path(self.tmp.name) / "fixture"
+        fx.mkdir()
+        for name in ("ssh-V.txt", "ssh-G.txt"):
+            (fx / name).write_text((FIXTURE / name).read_text())
+        (fx / "ssh-vv.log").write_text(
+            "debug1: Setting implicit ProxyCommand from ProxyJump: ssh -vv -W '[%h]:%p' jump\n"
+            "debug1: Executing proxy command: exec ssh -vv -W '[%h]:%p' jump\n")
+        os.environ["FAKE_FIXTURE"] = str(fx)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            cli.main(["ssh", "--ssh", str(self.ssh), "lab-hybrid"])
+        row = next(l for l in out.getvalue().splitlines() if l.startswith("Key exchange"))
+        self.assertIn("completion unknown", row)
+        self.assertNotIn("not completed", row)
+
     def test_raw_dir_written_and_not_overwritten(self):
         raw = Path(self.tmp.name) / "raw"
         rc, _ = self.run_cli("--raw-dir", str(raw))

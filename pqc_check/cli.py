@@ -64,6 +64,10 @@ def save_raw(m: Measurement, report: dict, raw_dir: Path) -> None:
         raise
 
 
+# kex.completed: null when the log cannot say (lines of a proxy's ssh).
+_COMPLETED = {True: "completed", False: "not completed", None: "completion unknown"}
+
+
 def _v(value):
     return "–" if value is None else str(value)
 
@@ -77,7 +81,7 @@ def render_table(r: dict) -> str:
         ("Client", f"{_v(c['version'])}, profile {c['profile']}, mode {c['mode']}"),
         ("Server", _v(r["server"]["banner"])),
         ("Key exchange", f"{_v(k['algorithm'])}  [{_v(k['pq_class'])}]  "
-                         f"{'completed' if k['completed'] else 'not completed'}"),
+                         f"{_COMPLETED[k['completed']]}"),
         ("Host key", f"{_v(h['algorithm'])}  [{_v(h['pq_class'])}]  trust: {_v(h['trust'])}"),
         ("Known hosts", ", ".join(kh["types"]) if kh["entry_present"] else "no entry for target"),
         ("StrictHostKey", _v(c["strict_host_key_checking"])),

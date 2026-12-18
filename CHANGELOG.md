@@ -38,6 +38,17 @@
   a name with two addresses, the first refusing (64 expected reports).
   `cli-e2e.py` also checks `target.connected_ip`, against the address Docker
   reports for the server.
+- **Changed values:** a proxy that `ssh -G` does not show (e.g. set inside
+  `Match exec`) is read from the log: `client.proxy = proxy_detected` with
+  the proxy line as evidence, `target.connected_ip = null`. v0.1.1 reported
+  such a run as a direct connection (`proxy: none`). If the log may hold
+  lines of the proxy's own ssh (always for `ProxyJump`; otherwise unless the
+  log shows exactly one SSH connection with a server banner), the connection
+  values are `null`, `events` is empty and `termination.reason` is
+  `unknown`, each with a `missing_evidence` entry. `kex.completed` can
+  therefore be `null` (the table shows *completion unknown*).
+- Lab: scenario 21, a `ProxyCommand` set for the real run only (76 expected
+  reports).
 - **Changed values:** on a port other than 22, `client.known_hosts_state`
   counts the entry without the port when ssh found the key there (`found
   matching key w/out port`, now the evidence for the field); `--raw-dir`

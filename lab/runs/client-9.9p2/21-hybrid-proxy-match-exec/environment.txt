@@ -1,0 +1,7 @@
+client_image=sha256:2b504e0175b50cb539a34c2744c528a5c068e54907fc72a7985ac76e5f8dd59a
+client_openssh=9.9p2 sha256=91aadb603e08cc285eddf965e1199d02585fa94d994d6cae5b41e1721e215673
+server_image=sha256:2b6e850ea30b2b75f44b430ff358864ac9ac57ad90a14ad6587e312a1e4f32f9
+server_openssh=10.6p2
+base_image=debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+client_ssh_version=OpenSSH_9.9p2, OpenSSL 3.5.10 1 Dec 2026
+docker=29.9.3

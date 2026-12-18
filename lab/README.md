@@ -210,6 +210,23 @@ port, read-only and quiet (`sshconnect.c:1181-1192` in 10.6p2,
 | 19 | port-2222 (known_hosts `all`) | `Connecting to lab-hybrid [172.30.0.10] port 2222.`, `checking without port identifier`, `Host 'lab-hybrid' is known and matches the ED25519 host key.`, `found matching key w/out port`, `Permission denied (publickey).` | trust verified through the entry without port |
 | 20 | port-2222-changed (known_hosts `changed`: decoy key for `lab-hybrid`) | `checking without port identifier`, no `is known and matches`, no `REMOTE HOST IDENTIFICATION HAS CHANGED`, `Host key verification failed.` | key unknown (BatchMode + `ask`), not changed |
 
+## Proxy only for the real run (scenario 21), all four clients
+
+The profile `proxy-match-exec` sets a `ProxyCommand` inside
+`Match !exec "grep -qxz -- -G /proc/$PPID/cmdline"`. ssh runs a `Match exec`
+command via `$SHELL -c` as its own child (`readconf.c:525-560`,
+`execute_in_shell`), so `$PPID` is the ssh process and the match is true
+unless that ssh was started with `-G`. `ssh -G` therefore shows no
+`proxycommand` line, while `ssh -vv` connects through the proxy (a bash
+`/dev/tcp` relay). ssh logs the proxy in all four versions:
+`Executing proxy command:` (`sshconnect.c:243` in 10.6p2, `:214` in 8.9p1);
+a `ProxyJump` adds `Setting implicit ProxyCommand from ProxyJump:` (`ssh.c:1327`)
+and a `ProxyUseFdpass` proxy logs `Executing proxy dialer command:` (`:160`).
+
+| # | Evidence (log lines), same for all four clients | Observation |
+|---|---|---|
+| 21 | `Executing command: 'grep -qxz -- -G /proc/$PPID/cmdline'`, `match found`, `Executing proxy command: exec bash -c '…/dev/tcp/lab-hybrid/22…'`, no `Connecting to`, no `Connection established.`, `kex: algorithm: <client default>`, `Host 'lab-hybrid' is known and matches the ED25519 host key.`, `Permission denied (publickey).` | connected through a proxy that `ssh -G` did not show |
+
 ## Findings that matter for the parser
 
 1. **The PQ warning is not a reliable signal.** The client prints it only if
@@ -284,6 +301,10 @@ port, read-only and quiet (`sshconnect.c:1181-1192` in 10.6p2,
     `known_hosts_state.entry_present: false` there, and `--raw-dir` leaves
     that entry out. `checking without port identifier` alone proves nothing
     (scenario 20).
+18. **`ssh -G` can miss a proxy.** A `Match exec` can decide differently for
+    `ssh -G` and the real run (scenario 21). The log still names the proxy
+    (`Executing proxy command:`). v0.1.1 checks `ssh -G` only and reports
+    such a run as a normal measurement with `proxy: none`.
 
 ## Experiment: sessions over an existing master connection
 

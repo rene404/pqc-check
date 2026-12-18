@@ -1,0 +1,12 @@
+# Client profile "proxy-match-exec": a ProxyCommand that only the real
+# connection gets. `Match exec` runs its command via `$SHELL -c` as a child
+# of ssh (readconf.c, execute_in_shell), so $PPID is the ssh process; the
+# match is true unless that ssh was started with -G. `ssh -G` therefore
+# shows no proxy, while `ssh -vv` connects through one. The proxy is a bash
+# /dev/tcp relay (the lab image has no nc or socat).
+Match !exec "grep -qxz -- -G /proc/$PPID/cmdline"
+    ProxyCommand bash -c 'exec 3<>/dev/tcp/%h/%p; cat <&3 & exec cat >&3'
+
+Host *
+    User labuser
+    UserKnownHostsFile /state/known_hosts/all

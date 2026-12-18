@@ -1,0 +1,2 @@
+Connection from 172.30.0.129 port 59428 on 172.30.0.10 port 22 rdomain ""
+WARNING: connection from 172.30.0.129 port 59428 is not using a post-quantum key exchange algorithm: "curve25519-sha256" [preauth]

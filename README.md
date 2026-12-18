@@ -105,8 +105,9 @@ Evidence (ssh -vv log line)
 |---|---|
 | `target.connected_ip` | Address ssh connected to: the last `Connecting to` line before `Connection established.` (ssh tries the addresses of a name in turn). `null` if no connection was made. IPv6 is covered by parser tests only; the lab has no IPv6. |
 | `client.known_hosts_state` | Key types recorded in the copy of your known_hosts for the names ssh looks up: `HostKeyAlias`, else the host name, as `[host]:port` on a port other than 22. On such a port ssh also accepts an entry without the port if nothing is recorded with it and the key matches; that name counts only when the log shows it (`found matching key w/out port`, the evidence). |
+| `client.proxy` | `proxy_detected` if `ssh -G` shows a `ProxyJump`/`ProxyCommand` (then nothing is measured, `termination.reason = not_measured`) or if the log shows that ssh used a proxy anyway (evidence: `Executing proxy command:`, `Executing proxy dialer command:` or `Setting implicit ProxyCommand from ProxyJump:`). Through a proxy `target.connected_ip` is `null`. See [Limits](#limits). |
 | `kex.algorithm`, `kex.pq_class` | Selected key exchange (`kex: algorithm:` line) and its class: `hybrid_pq`, `classical` or `unknown`. |
-| `kex.completed` | `SSH2_MSG_NEWKEYS` sent **and** received – the keys from this exchange are in use. |
+| `kex.completed` | `SSH2_MSG_NEWKEYS` sent **and** received – the keys from this exchange are in use. `null` (shown as *completion unknown*) when the log cannot say, see `client.proxy`. |
 | `host_key.algorithm`, `host_key.pq_class` | Algorithm the server authenticated itself with in **this** connection. |
 | `host_key.trust` | `verified`, `unknown`, `changed` or `not_verified_observe_mode`. Independent of the algorithm class. |
 | `events` | What was observed, in log order, e.g. `none_auth_accepted`. |
@@ -152,7 +153,9 @@ to the format with **Changed values**.
   `profile` mode a configured `KnownHostsCommand` runs as it would for a
   normal connection. pqc-check does not filter your configuration.
 - **ProxyJump / ProxyCommand** are detected via `ssh -G`; the connection is
-  then **not** measured (`termination.reason = not_measured`).
+  then **not** measured (`termination.reason = not_measured`). A proxy that
+  only the real run uses (e.g. set inside a `Match exec` block) is found in
+  the log, see [Limits](#limits).
 
 ## Limits
 
@@ -168,6 +171,19 @@ to the format with **Changed values**.
   cases with the `--raw-dir` output (see [Raw data](#raw-data)).
 - **Builds differ.** A build without GSSAPI prints
   `Unsupported option "gssapiauthentication"`; this is expected and harmless.
+- **A proxy `ssh -G` does not show.** `Match exec` can decide differently
+  for `ssh -G` and the real run. pqc-check then reads the proxy from the log
+  (`client.proxy = proxy_detected`, `target.connected_ip = null`). The
+  proxy's own output goes to the same log: a `ProxyJump` runs `ssh` with
+  the same `-v` flags, so the jump host's banner, key exchange and host key
+  lines look like the target's. pqc-check reports the connection values
+  only for a `ProxyCommand` whose log shows exactly one SSH connection with
+  a server banner. For a `ProxyJump`, or any other proxy log, banner,
+  key exchange (including `completed`), host key, trust and events are
+  `null`/empty and `termination.reason` is `unknown`, each listed under
+  `missing_evidence`; a timeout still shows as `timeout`. The evidence
+  includes the full proxy command line, which may name internal hosts,
+  users or paths.
 - **Hybrid PQ is a property of the negotiated algorithm, not a guarantee** for
   the whole connection or the systems behind it.
 

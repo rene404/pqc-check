@@ -105,6 +105,24 @@ No new event: the evidence line under `client.known_hosts_state` shows the
 lookup without the port.
 **Status of 19/20: approved by the author (2026-12-17).**
 
+### Proxy only for the real run (all four clients)
+
+`Match exec` sets a `ProxyCommand` that `ssh -G` does not show
+(`lab/README.md` finding 18). The proxy comes from the log:
+`Executing proxy command:`, `Executing proxy dialer command:` or
+`Setting implicit ProxyCommand from ProxyJump:`. `make_expected.py` fails if
+such a line is missing in 21 or present in any other scenario.
+
+| # | KEX / HK | Trust | `client.proxy` | `connected_ip` | Events | Termination |
+|---|---|---|---|---|---|---|
+| 21 | default of the client / ssh-ed25519 | verified | `proxy_detected` (evidence: `Executing proxy command:`) | null, missing: `connected through a proxy` (no `Connecting to`) | as 01 | auth_denied |
+
+The other values come from the log as usual. `termination` says how the run
+ended (`Permission denied`), as in every other scenario; that the path went
+through a proxy is in `client.proxy` and the missing `connected_ip`.
+`not_measured` stays for runs pqc-check skips because `ssh -G` shows a proxy.
+**Status of 21: approved by the author (2026-12-18).**
+
 ### Ubuntu clients
 
 | # | Client | KEX algorithm | KEX | completed | Host key | Trust | Termination |

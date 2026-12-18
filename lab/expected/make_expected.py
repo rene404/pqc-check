@@ -45,7 +45,13 @@ P = {
     "connect_failed": r"ssh: connect to host .* port \d+: .*|\S+: Could not resolve hostname .*",
     "auth_denied": r".*: Permission denied \(.*\)\.",
     "none_auth_accepted": r'Authenticated to .* using "none"\.',
+    # A proxy ssh used, even if ssh -G did not show it (sshconnect.c:243/160,
+    # ssh.c:1327 in 10.6p2).
+    "proxy_command": r"debug1: Executing proxy command: .*",
+    "proxy_dialer": r"debug1: Executing proxy dialer command: .*",
+    "proxy_jump_implicit": r"debug1: Setting implicit ProxyCommand from ProxyJump: .*",
 }
+PROXY_KEYS = ("proxy_jump_implicit", "proxy_command", "proxy_dialer")
 
 # Hand-set expectations. kex None = no algorithm selected.
 # trust None = not reached. Per-version overrides in "by_version".
@@ -103,6 +109,14 @@ S = {
         kh_without_port=True),
     "20-hybrid-port-fallback-changed": dict(kex="DEFAULT", hk="ssh-ed25519", completed=False, trust="unknown",
         events=["kex_selected", "host_key_rejected"], term="host_key_rejected"),
+    # Match exec sets a ProxyCommand for the real run only: ssh -G shows no
+    # proxy, the log does. ssh connected through the proxy, so there is no
+    # "Connecting to" line and no address. The other values come from the log
+    # as usual; termination says how the run ended, client.proxy that it went
+    # through a proxy (not_measured stays for runs pqc-check skips on ssh -G).
+    "21-hybrid-proxy-match-exec": dict(kex="DEFAULT", hk="ssh-ed25519", completed=True, trust="verified",
+        events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received"], term="auth_denied",
+        connected=False, proxy_in_log=True),
 }
 # Text after "Unable to negotiate with …: " per reason (ssherr.c:93-102).
 NEGOTIATE_TEXT = {
@@ -196,7 +210,11 @@ def build(v, sid, spec):
     else:
         if est:
             sys.exit(f"{v}/{sid}: unexpected 'Connection established.'")
-        missing.append({"field": "target.connected_ip", "reason": "no connection established"})
+        if spec.get("proxy_in_log"):
+            forbid("connecting")
+            missing.append({"field": "target.connected_ip", "reason": "connected through a proxy"})
+        else:
+            missing.append({"field": "target.connected_ip", "reason": "no connection established"})
     # banner
     banner = None
     if spec.get("banner", True):
@@ -293,7 +311,17 @@ def build(v, sid, spec):
     else:
         forbid("kh_without_port")
     kh_types = sorted({t for h, t in kh if any(n in h.split(",") for n in names)})
-    proxy = "proxy_detected" if any(k in G for k in ("proxyjump", "proxycommand")) else "none"
+    # Proxy: from ssh -G, or from the log when the real run used one that
+    # ssh -G did not show (Match exec, scenario 21).
+    proxy_g = any(k in G for k in ("proxyjump", "proxycommand"))
+    proxy_log = [h for k in PROXY_KEYS for h in find(lines, k)]
+    if spec.get("proxy_in_log"):
+        if proxy_g or not proxy_log:
+            sys.exit(f"{v}/{sid}: proxy expected in the log only")
+        ev["client.proxy"] = proxy_log
+    elif proxy_log:
+        sys.exit(f"{v}/{sid}: unexpected proxy line in the log")
+    proxy = "proxy_detected" if proxy_g or proxy_log else "none"
 
     return {
         "fixture": {"client_version": v, "scenario": sid, "raw_log": f"lab/runs/client-{v}/{sid}/ssh-vv.log"},

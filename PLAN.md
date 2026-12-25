@@ -1,10 +1,10 @@
 # pqc-check – Plan v0.1 (nur SSH)
 
-Stand: 2026-12-03. Status: **v0.1.1 veröffentlicht (Tag `v0.1.1`, Repo
-privat).** Labor mit 15 Szenarien (Server 10.6p2, Clients 10.6p2 und 9.9p2
+Stand: 2026-12-25. Status: **v0.1.2 veröffentlicht (Tag `v0.1.2`, Repo
+öffentlich).** Labor mit 23 Szenarien (Server 10.6p2, Clients 10.6p2 und 9.9p2
 aus dem Quellcode, Ubuntu 22.04 und 24.04 als Distributionspakete),
-52 freigegebene erwartete Berichte, Parser und CLI geprüft (offline und live
-im Labor). Offen: Artikel, Öffentlichstellen des Repos.
+84 freigegebene erwartete Berichte, Parser und CLI geprüft (offline und live
+im Labor).
 
 ## Zweck
 
@@ -48,6 +48,7 @@ Messoptionen (fest, im Bericht ausgewiesen):
 -o IdentityAgent=none
 -o PermitLocalCommand=no        # kein LocalCommand nach evtl. erfolgreicher none-Anmeldung
 -o UpdateHostKeys=no            # keine Schreibzugriffe auf known_hosts
+-o LogVerbose=*                 # Quelldatei und PID je Logzeile (ab 8.7), Zufallsname als argv[0] (ab 10.0): nur eigene Zeilen von ssh zählen
 -o ConnectTimeout=<n>
 ```
 
@@ -88,7 +89,7 @@ angeboten.“
 | `kex.completed` | `SSH2_MSG_NEWKEYS` gesendet **und** empfangen |
 | `host_key.algorithm` | ausgewählt (Log: `kex: host key algorithm:`) |
 | `host_key.pq_class` | `hybrid_pq` (z. B. `ssh-mldsa44-ed25519`) / `classical` / `unknown`; gilt für die Host-Authentifizierung **dieser** Verbindung |
-| `host_key.trust` | `verified` / `unknown` / `changed` / `not_verified_observe_mode` |
+| `host_key.trust` | `verified` / `unknown` / `changed` / `revoked` / `not_verified_observe_mode` |
 | `client.strict_host_key_checking` | wirksamer Wert aus `ssh -G` |
 | `user_auth` | `not_evaluated` |
 | `events[]` | beobachtete Ereignisse, z. B. `kex_selected`, `newkeys_sent`, `newkeys_received`, `host_key_rejected`, `none_auth_accepted` |

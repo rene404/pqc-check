@@ -1,0 +1,10 @@
+target=lab-multi
+profile=default
+mode=profile
+timeout_seconds=15
+started=2026-12-25T12:32:03Z
+ended=2026-12-25T12:32:03Z
+ssh_exit=255
+resolved_ip=172.30.0.14
+profile_known_hosts_unchanged=yes
+lab_connected_ip=172.30.0.10

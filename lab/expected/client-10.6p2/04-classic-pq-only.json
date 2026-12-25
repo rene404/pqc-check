@@ -7,7 +7,7 @@
   "target": {
     "host": "lab-classic",
     "port": 22,
-    "resolved_ip": "172.30.0.4"
+    "connected_ip": "172.30.0.11"
   },
   "client": {
     "version": "OpenSSH_10.6p2",
@@ -51,22 +51,32 @@
     "source": "log"
   },
   "evidence": {
+    "target.connected_ip": [
+      {
+        "line": 28,
+        "text": "debug1: Connecting to lab-classic [172.30.0.11] port 22."
+      },
+      {
+        "line": 32,
+        "text": "debug1: Connection established."
+      }
+    ],
     "server.banner": [
       {
-        "line": 30,
+        "line": 35,
         "text": "debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6"
       }
     ],
     "kex.algorithm": [
       {
-        "line": 64,
+        "line": 78,
         "text": "debug1: kex: algorithm: (no match)"
       }
     ],
     "termination.reason": [
       {
-        "line": 65,
-        "text": "Unable to negotiate with 172.30.0.4 port 22: no matching key exchange method found. Their offer: curve25519-sha256,ext-info-s,kex-strict-s-v00@openssh.com"
+        "line": 79,
+        "text": "Unable to negotiate with 172.30.0.11 port 22: no matching key exchange method found. Their offer: curve25519-sha256,ext-info-s,kex-strict-s-v00@openssh.com"
       }
     ]
   },

@@ -1,0 +1,72 @@
+command-line line 0: Unsupported option "gssapiauthentication"
+debug1: OpenSSH_10.6p2, OpenSSL 3.5.10 1 Dec 2026
+debug1: Reading configuration data /lab/profiles/hostkey-ecdsa-only/ssh_config
+debug1: /lab/profiles/hostkey-ecdsa-only/ssh_config line 4: Applying options for *
+debug1: ssh.c:main():1621 (bin=ssh, pid=579): Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
+debug1: ssh.c:check_load():556 (bin=ssh, pid=579): no pubkey loaded from /root/.ssh/id_rsa
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=579): identity file /root/.ssh/id_rsa type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=579): no identity pubkey loaded from /root/.ssh/id_rsa
+debug1: ssh.c:check_load():556 (bin=ssh, pid=579): no pubkey loaded from /root/.ssh/id_ecdsa
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=579): identity file /root/.ssh/id_ecdsa type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=579): no identity pubkey loaded from /root/.ssh/id_ecdsa
+debug1: ssh.c:check_load():556 (bin=ssh, pid=579): no pubkey loaded from /root/.ssh/id_ecdsa_sk
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=579): identity file /root/.ssh/id_ecdsa_sk type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=579): no identity pubkey loaded from /root/.ssh/id_ecdsa_sk
+debug1: ssh.c:check_load():556 (bin=ssh, pid=579): no pubkey loaded from /root/.ssh/id_ed25519
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=579): identity file /root/.ssh/id_ed25519 type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=579): no identity pubkey loaded from /root/.ssh/id_ed25519
+debug1: ssh.c:check_load():556 (bin=ssh, pid=579): no pubkey loaded from /root/.ssh/id_ed25519_sk
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=579): identity file /root/.ssh/id_ed25519_sk type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=579): no identity pubkey loaded from /root/.ssh/id_ed25519_sk
+debug1: ssh.c:check_load():556 (bin=ssh, pid=579): no pubkey loaded from /root/.ssh/id_mldsa44_ed25519
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=579): identity file /root/.ssh/id_mldsa44_ed25519 type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=579): no identity pubkey loaded from /root/.ssh/id_mldsa44_ed25519
+debug2: ssh.c:main():1682 (bin=ssh, pid=579): resolving "lab-ed25519-only" port 22
+debug3: ssh.c:resolve_host():253 (bin=ssh, pid=579): lookup lab-ed25519-only:22
+debug3: channels.c:channel_clear_timeouts():374 (bin=ssh, pid=579): clearing
+debug3: sshconnect.c:ssh_connect_direct():486 (bin=ssh, pid=579): entering
+debug1: sshconnect.c:ssh_connect_direct():522 (bin=ssh, pid=579): Connecting to lab-ed25519-only [172.30.0.13] port 22.
+debug3: misc.c:set_sock_tos():343 (bin=ssh, pid=579): set socket 3 IP_TOS 0xb8
+debug2: misc.c:set_nonblock():166 (bin=ssh, pid=579): fd 3 setting O_NONBLOCK
+debug1: misc.c:unset_nonblock():190 (bin=ssh, pid=579): fd 3 clearing O_NONBLOCK
+debug1: sshconnect.c:ssh_connect_direct():559 (bin=ssh, pid=579): Connection established.
+debug3: ssh.c:main():1722 (bin=ssh, pid=579): timeout: 5000 ms remain after connect
+debug1: kex.c:kex_exchange_identification():1324 (bin=ssh, pid=579): Local version string SSH-2.0-OpenSSH_10.6
+debug1: kex.c:kex_exchange_identification():1433 (bin=ssh, pid=579): Remote protocol version 2.0, remote software version OpenSSH_10.6
+debug1: compat.c:compat_banner():131 (bin=ssh, pid=579): match: OpenSSH_10.6 pat OpenSSH* compat 0x04000000
+debug2: misc.c:set_nonblock():166 (bin=ssh, pid=579): fd 3 setting O_NONBLOCK
+debug1: sshconnect.c:ssh_login():1658 (bin=ssh, pid=579): Authenticating to lab-ed25519-only:22 as 'labuser'
+debug3: packet.c:ssh_packet_send2_wrapped():1250 (bin=ssh, pid=579): send packet: type 20
+debug1: kex.c:kex_send_kexinit():641 (bin=ssh, pid=579): SSH2_MSG_KEXINIT sent
+debug3: packet.c:ssh_packet_read_poll2():1827 (bin=ssh, pid=579): receive packet: type 20
+debug1: kex.c:kex_input_kexinit():655 (bin=ssh, pid=579): SSH2_MSG_KEXINIT received
+debug2: kex.c:kex_choose_conf():979 (bin=ssh, pid=579): local client KEXINIT proposal
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): KEX algorithms: mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256,ext-info-c,kex-strict-c-v00@openssh.com
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): host key algorithms: ecdsa-sha2-nistp256
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): ciphers ctos: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): ciphers stoc: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): MACs ctos: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): MACs stoc: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): compression ctos: none,zlib@openssh.com
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): compression stoc: none,zlib@openssh.com
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): languages ctos: 
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): languages stoc: 
+debug2: kex.c:kex_buf2prop():208 (bin=ssh, pid=579): first_kex_follows 0 
+debug2: kex.c:kex_buf2prop():209 (bin=ssh, pid=579): reserved 0 
+debug2: kex.c:kex_choose_conf():982 (bin=ssh, pid=579): peer server KEXINIT proposal
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): KEX algorithms: mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,ext-info-s,kex-strict-s-v00@openssh.com
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): host key algorithms: ssh-ed25519
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): ciphers ctos: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): ciphers stoc: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): MACs ctos: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): MACs stoc: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): compression ctos: none,zlib@openssh.com
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): compression stoc: none,zlib@openssh.com
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): languages ctos: 
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=579): languages stoc: 
+debug2: kex.c:kex_buf2prop():208 (bin=ssh, pid=579): first_kex_follows 0 
+debug2: kex.c:kex_buf2prop():209 (bin=ssh, pid=579): reserved 0 
+debug3: kex.c:kex_choose_conf():1006 (bin=ssh, pid=579): will use strict KEX ordering
+debug1: kex.c:choose_kex():906 (bin=ssh, pid=579): kex: algorithm: mlkem768x25519-sha256
+debug1: kex.c:choose_hostkeyalg():925 (bin=ssh, pid=579): kex: host key algorithm: (no match)
+packet.c:sshpkt_vfatal():2098 (bin=ssh, pid=579): Unable to negotiate with 172.30.0.13 port 22: no matching host key type found. Their offer: ssh-ed25519

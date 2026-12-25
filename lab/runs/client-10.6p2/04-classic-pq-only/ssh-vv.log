@@ -1,65 +1,79 @@
 command-line line 0: Unsupported option "gssapiauthentication"
-debug1: OpenSSH_10.6p2, OpenSSL 3.5.9 29 Sep 2026
+debug1: OpenSSH_10.6p2, OpenSSL 3.5.10 1 Dec 2026
 debug1: Reading configuration data /lab/profiles/pq-only/ssh_config
 debug1: /lab/profiles/pq-only/ssh_config line 2: Applying options for *
-debug1: Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
-debug1: no pubkey loaded from /root/.ssh/id_rsa
-debug1: identity file /root/.ssh/id_rsa type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_rsa
-debug1: no pubkey loaded from /root/.ssh/id_ecdsa
-debug1: identity file /root/.ssh/id_ecdsa type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_ecdsa
-debug1: no pubkey loaded from /root/.ssh/id_ecdsa_sk
-debug1: identity file /root/.ssh/id_ecdsa_sk type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_ecdsa_sk
-debug1: no pubkey loaded from /root/.ssh/id_ed25519
-debug1: identity file /root/.ssh/id_ed25519 type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_ed25519
-debug1: no pubkey loaded from /root/.ssh/id_ed25519_sk
-debug1: identity file /root/.ssh/id_ed25519_sk type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_ed25519_sk
-debug1: no pubkey loaded from /root/.ssh/id_mldsa44_ed25519
-debug1: identity file /root/.ssh/id_mldsa44_ed25519 type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_mldsa44_ed25519
-debug2: resolving "lab-classic" port 22
-debug1: Connecting to lab-classic [172.30.0.4] port 22.
-debug2: fd 3 setting O_NONBLOCK
-debug1: fd 3 clearing O_NONBLOCK
-debug1: Connection established.
-debug1: Local version string SSH-2.0-OpenSSH_10.6
-debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6
-debug1: compat_banner: match: OpenSSH_10.6 pat OpenSSH* compat 0x04000000
-debug2: fd 3 setting O_NONBLOCK
-debug1: Authenticating to lab-classic:22 as 'labuser'
-debug1: load_hostkeys: fopen /etc/ssh/ssh_known_hosts: No such file or directory
-debug1: load_hostkeys: fopen /etc/ssh/ssh_known_hosts2: No such file or directory
-debug1: SSH2_MSG_KEXINIT sent
-debug1: SSH2_MSG_KEXINIT received
-debug2: local client KEXINIT proposal
-debug2: KEX algorithms: mlkem768x25519-sha256,sntrup761x25519-sha512,ext-info-c,kex-strict-c-v00@openssh.com
-debug2: host key algorithms: ssh-ed25519-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,webauthn-sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ssh-mldsa44-ed25519-cert,ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,webauthn-sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256,ssh-mldsa44-ed25519
-debug2: ciphers ctos: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
-debug2: ciphers stoc: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
-debug2: MACs ctos: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
-debug2: MACs stoc: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
-debug2: compression ctos: none,zlib@openssh.com
-debug2: compression stoc: none,zlib@openssh.com
-debug2: languages ctos: 
-debug2: languages stoc: 
-debug2: first_kex_follows 0 
-debug2: reserved 0 
-debug2: peer server KEXINIT proposal
-debug2: KEX algorithms: curve25519-sha256,ext-info-s,kex-strict-s-v00@openssh.com
-debug2: host key algorithms: ssh-ed25519,ecdsa-sha2-nistp256,rsa-sha2-512,rsa-sha2-256,ssh-mldsa44-ed25519
-debug2: ciphers ctos: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
-debug2: ciphers stoc: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
-debug2: MACs ctos: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
-debug2: MACs stoc: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
-debug2: compression ctos: none,zlib@openssh.com
-debug2: compression stoc: none,zlib@openssh.com
-debug2: languages ctos: 
-debug2: languages stoc: 
-debug2: first_kex_follows 0 
-debug2: reserved 0 
-debug1: kex: algorithm: (no match)
-Unable to negotiate with 172.30.0.4 port 22: no matching key exchange method found. Their offer: curve25519-sha256,ext-info-s,kex-strict-s-v00@openssh.com
+debug1: ssh.c:main():1621 (bin=ssh, pid=152): Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
+debug1: ssh.c:check_load():556 (bin=ssh, pid=152): no pubkey loaded from /root/.ssh/id_rsa
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=152): identity file /root/.ssh/id_rsa type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=152): no identity pubkey loaded from /root/.ssh/id_rsa
+debug1: ssh.c:check_load():556 (bin=ssh, pid=152): no pubkey loaded from /root/.ssh/id_ecdsa
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=152): identity file /root/.ssh/id_ecdsa type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=152): no identity pubkey loaded from /root/.ssh/id_ecdsa
+debug1: ssh.c:check_load():556 (bin=ssh, pid=152): no pubkey loaded from /root/.ssh/id_ecdsa_sk
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=152): identity file /root/.ssh/id_ecdsa_sk type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=152): no identity pubkey loaded from /root/.ssh/id_ecdsa_sk
+debug1: ssh.c:check_load():556 (bin=ssh, pid=152): no pubkey loaded from /root/.ssh/id_ed25519
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=152): identity file /root/.ssh/id_ed25519 type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=152): no identity pubkey loaded from /root/.ssh/id_ed25519
+debug1: ssh.c:check_load():556 (bin=ssh, pid=152): no pubkey loaded from /root/.ssh/id_ed25519_sk
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=152): identity file /root/.ssh/id_ed25519_sk type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=152): no identity pubkey loaded from /root/.ssh/id_ed25519_sk
+debug1: ssh.c:check_load():556 (bin=ssh, pid=152): no pubkey loaded from /root/.ssh/id_mldsa44_ed25519
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=152): identity file /root/.ssh/id_mldsa44_ed25519 type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=152): no identity pubkey loaded from /root/.ssh/id_mldsa44_ed25519
+debug2: ssh.c:main():1682 (bin=ssh, pid=152): resolving "lab-classic" port 22
+debug3: ssh.c:resolve_host():253 (bin=ssh, pid=152): lookup lab-classic:22
+debug3: channels.c:channel_clear_timeouts():374 (bin=ssh, pid=152): clearing
+debug3: sshconnect.c:ssh_connect_direct():486 (bin=ssh, pid=152): entering
+debug1: sshconnect.c:ssh_connect_direct():522 (bin=ssh, pid=152): Connecting to lab-classic [172.30.0.11] port 22.
+debug3: misc.c:set_sock_tos():343 (bin=ssh, pid=152): set socket 3 IP_TOS 0xb8
+debug2: misc.c:set_nonblock():166 (bin=ssh, pid=152): fd 3 setting O_NONBLOCK
+debug1: misc.c:unset_nonblock():190 (bin=ssh, pid=152): fd 3 clearing O_NONBLOCK
+debug1: sshconnect.c:ssh_connect_direct():559 (bin=ssh, pid=152): Connection established.
+debug3: ssh.c:main():1722 (bin=ssh, pid=152): timeout: 5000 ms remain after connect
+debug1: kex.c:kex_exchange_identification():1324 (bin=ssh, pid=152): Local version string SSH-2.0-OpenSSH_10.6
+debug1: kex.c:kex_exchange_identification():1433 (bin=ssh, pid=152): Remote protocol version 2.0, remote software version OpenSSH_10.6
+debug1: compat.c:compat_banner():131 (bin=ssh, pid=152): match: OpenSSH_10.6 pat OpenSSH* compat 0x04000000
+debug2: misc.c:set_nonblock():166 (bin=ssh, pid=152): fd 3 setting O_NONBLOCK
+debug1: sshconnect.c:ssh_login():1658 (bin=ssh, pid=152): Authenticating to lab-classic:22 as 'labuser'
+debug3: hostfile.c:record_hostkey():244 (bin=ssh, pid=152): found key type ED25519 in file <tmp-known-hosts>:5
+debug3: hostfile.c:record_hostkey():244 (bin=ssh, pid=152): found key type ECDSA in file <tmp-known-hosts>:6
+debug3: hostfile.c:record_hostkey():244 (bin=ssh, pid=152): found key type RSA in file <tmp-known-hosts>:7
+debug3: hostfile.c:record_hostkey():244 (bin=ssh, pid=152): found key type MLDSA44-ED25519 in file <tmp-known-hosts>:8
+debug3: hostfile.c:load_hostkeys_file():282 (bin=ssh, pid=152): loaded 4 keys from lab-classic
+debug1: hostfile.c:load_hostkeys():292 (bin=ssh, pid=152): fopen /etc/ssh/ssh_known_hosts: No such file or directory
+debug1: hostfile.c:load_hostkeys():292 (bin=ssh, pid=152): fopen /etc/ssh/ssh_known_hosts2: No such file or directory
+debug3: sshconnect2.c:order_hostkeyalgs():155 (bin=ssh, pid=152): have matching best-preference key type ssh-ed25519-cert-v01@openssh.com, using HostkeyAlgorithms verbatim
+debug3: packet.c:ssh_packet_send2_wrapped():1250 (bin=ssh, pid=152): send packet: type 20
+debug1: kex.c:kex_send_kexinit():641 (bin=ssh, pid=152): SSH2_MSG_KEXINIT sent
+debug3: packet.c:ssh_packet_read_poll2():1827 (bin=ssh, pid=152): receive packet: type 20
+debug1: kex.c:kex_input_kexinit():655 (bin=ssh, pid=152): SSH2_MSG_KEXINIT received
+debug2: kex.c:kex_choose_conf():979 (bin=ssh, pid=152): local client KEXINIT proposal
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): KEX algorithms: mlkem768x25519-sha256,sntrup761x25519-sha512,ext-info-c,kex-strict-c-v00@openssh.com
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): host key algorithms: ssh-ed25519-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,webauthn-sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ssh-mldsa44-ed25519-cert,ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,webauthn-sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256,ssh-mldsa44-ed25519
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): ciphers ctos: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): ciphers stoc: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): MACs ctos: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): MACs stoc: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): compression ctos: none,zlib@openssh.com
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): compression stoc: none,zlib@openssh.com
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): languages ctos: 
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): languages stoc: 
+debug2: kex.c:kex_buf2prop():208 (bin=ssh, pid=152): first_kex_follows 0 
+debug2: kex.c:kex_buf2prop():209 (bin=ssh, pid=152): reserved 0 
+debug2: kex.c:kex_choose_conf():982 (bin=ssh, pid=152): peer server KEXINIT proposal
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): KEX algorithms: curve25519-sha256,ext-info-s,kex-strict-s-v00@openssh.com
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): host key algorithms: ssh-ed25519,ecdsa-sha2-nistp256,rsa-sha2-512,rsa-sha2-256,ssh-mldsa44-ed25519
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): ciphers ctos: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): ciphers stoc: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): MACs ctos: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): MACs stoc: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): compression ctos: none,zlib@openssh.com
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): compression stoc: none,zlib@openssh.com
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): languages ctos: 
+debug2: kex.c:kex_buf2prop():198 (bin=ssh, pid=152): languages stoc: 
+debug2: kex.c:kex_buf2prop():208 (bin=ssh, pid=152): first_kex_follows 0 
+debug2: kex.c:kex_buf2prop():209 (bin=ssh, pid=152): reserved 0 
+debug3: kex.c:kex_choose_conf():1006 (bin=ssh, pid=152): will use strict KEX ordering
+debug1: kex.c:choose_kex():906 (bin=ssh, pid=152): kex: algorithm: (no match)
+packet.c:sshpkt_vfatal():2098 (bin=ssh, pid=152): Unable to negotiate with 172.30.0.11 port 22: no matching key exchange method found. Their offer: curve25519-sha256,ext-info-s,kex-strict-s-v00@openssh.com

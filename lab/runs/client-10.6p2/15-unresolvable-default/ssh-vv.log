@@ -1,25 +1,26 @@
 command-line line 0: Unsupported option "gssapiauthentication"
-debug1: OpenSSH_10.6p2, OpenSSL 3.5.9 29 Sep 2026
+debug1: OpenSSH_10.6p2, OpenSSL 3.5.10 1 Dec 2026
 debug1: Reading configuration data /lab/profiles/default/ssh_config
 debug1: /lab/profiles/default/ssh_config line 2: Applying options for *
-debug1: Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
-debug1: no pubkey loaded from /root/.ssh/id_rsa
-debug1: identity file /root/.ssh/id_rsa type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_rsa
-debug1: no pubkey loaded from /root/.ssh/id_ecdsa
-debug1: identity file /root/.ssh/id_ecdsa type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_ecdsa
-debug1: no pubkey loaded from /root/.ssh/id_ecdsa_sk
-debug1: identity file /root/.ssh/id_ecdsa_sk type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_ecdsa_sk
-debug1: no pubkey loaded from /root/.ssh/id_ed25519
-debug1: identity file /root/.ssh/id_ed25519 type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_ed25519
-debug1: no pubkey loaded from /root/.ssh/id_ed25519_sk
-debug1: identity file /root/.ssh/id_ed25519_sk type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_ed25519_sk
-debug1: no pubkey loaded from /root/.ssh/id_mldsa44_ed25519
-debug1: identity file /root/.ssh/id_mldsa44_ed25519 type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_mldsa44_ed25519
-debug2: resolving "unresolvable.invalid" port 22
-ssh: Could not resolve hostname unresolvable.invalid: Temporary failure in name resolution
+debug1: ssh.c:main():1621 (bin=ssh, pid=545): Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
+debug1: ssh.c:check_load():556 (bin=ssh, pid=545): no pubkey loaded from /root/.ssh/id_rsa
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=545): identity file /root/.ssh/id_rsa type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=545): no identity pubkey loaded from /root/.ssh/id_rsa
+debug1: ssh.c:check_load():556 (bin=ssh, pid=545): no pubkey loaded from /root/.ssh/id_ecdsa
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=545): identity file /root/.ssh/id_ecdsa type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=545): no identity pubkey loaded from /root/.ssh/id_ecdsa
+debug1: ssh.c:check_load():556 (bin=ssh, pid=545): no pubkey loaded from /root/.ssh/id_ecdsa_sk
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=545): identity file /root/.ssh/id_ecdsa_sk type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=545): no identity pubkey loaded from /root/.ssh/id_ecdsa_sk
+debug1: ssh.c:check_load():556 (bin=ssh, pid=545): no pubkey loaded from /root/.ssh/id_ed25519
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=545): identity file /root/.ssh/id_ed25519 type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=545): no identity pubkey loaded from /root/.ssh/id_ed25519
+debug1: ssh.c:check_load():556 (bin=ssh, pid=545): no pubkey loaded from /root/.ssh/id_ed25519_sk
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=545): identity file /root/.ssh/id_ed25519_sk type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=545): no identity pubkey loaded from /root/.ssh/id_ed25519_sk
+debug1: ssh.c:check_load():556 (bin=ssh, pid=545): no pubkey loaded from /root/.ssh/id_mldsa44_ed25519
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=545): identity file /root/.ssh/id_mldsa44_ed25519 type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=545): no identity pubkey loaded from /root/.ssh/id_mldsa44_ed25519
+debug2: ssh.c:main():1682 (bin=ssh, pid=545): resolving "unresolvable.invalid" port 22
+debug3: ssh.c:resolve_host():253 (bin=ssh, pid=545): lookup unresolvable.invalid:22
+ssh.c:resolve_host():265 (bin=ssh, pid=545): ssh: Could not resolve hostname unresolvable.invalid: Temporary failure in name resolution

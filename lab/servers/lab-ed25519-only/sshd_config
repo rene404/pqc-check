@@ -1,0 +1,12 @@
+# sshd_config for lab-ed25519-only (lab only, synthetic keys from the lab-state volume)
+# Only an Ed25519 host key: a client that allows no other host key algorithm
+# finds no match (kex.c choose_hostkeyalg(), "no matching host key type found").
+Port 22
+HostKey /state/hostkeys/lab-ed25519-only/ssh_host_ed25519_key
+PidFile none
+LogLevel VERBOSE
+AllowUsers labuser
+AuthorizedKeysFile /state/client/authorized_keys
+KbdInteractiveAuthentication no
+# KexAlgorithms: OpenSSH default (offers mlkem768x25519-sha256)
+PasswordAuthentication no

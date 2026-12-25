@@ -6,7 +6,12 @@ from pathlib import Path
 
 from . import __version__
 from .measure import NOTE, Measurement, MeasurementError, measure
-from .parser import build_report
+from .known_hosts import entries_for
+from .parser import build_report, found_without_port, known_hosts_names
+
+# Version of the JSON report format, independent of the tool version.
+# See README "Report format versions".
+SCHEMA_VERSION = "1.0.0"
 
 
 def full_report(m: Measurement, raw_dir) -> dict:
@@ -17,6 +22,7 @@ def full_report(m: Measurement, raw_dir) -> dict:
         report["termination"] = {"reason": "not_measured", "source": "runner",
                                  "detail": "ProxyJump/ProxyCommand configured; proxy chains are not measured in v0.1"}
     return {
+        "schema_version": SCHEMA_VERSION,
         "tool": {"name": "pqc-check", "version": __version__},
         "timestamp": m.timestamp,
         **report,
@@ -28,15 +34,19 @@ def full_report(m: Measurement, raw_dir) -> dict:
 
 def save_raw(m: Measurement, report: dict, raw_dir: Path) -> None:
     """Write all raw files or none: on an error the files written so far are
-    removed again and the error is raised."""
+    removed again and the error is raised. known_hosts is reduced to the
+    lines for the target; the measurement itself used the full copy."""
+    names = known_hosts_names(m.ssh_g, m.run.target, report["target"]["connected_ip"],
+                              without_port=found_without_port(m.log, m.run))
     files = {
         "args.txt": "\n".join(m.args) + "\n",
         "ssh-V.txt": m.ssh_v,
         "ssh-G.txt": m.ssh_g,
         "ssh-G.stderr": m.ssh_g_stderr,
-        "ssh-vv.log": m.log,
-        "known_hosts.before": m.known_hosts_before,
-        "known_hosts.after": m.known_hosts_after,
+        # Without the random name ssh was started with (measure._run_ssh()).
+        "ssh-vv.log": m.log.replace(m.run.ssh_name, "ssh") if m.run.ssh_name else m.log,
+        "known_hosts.before": entries_for(m.known_hosts_before, names),
+        "known_hosts.after": entries_for(m.known_hosts_after, names),
         "report.json": json.dumps(report, indent=2) + "\n",
     }
     written = []
@@ -45,6 +55,7 @@ def save_raw(m: Measurement, report: dict, raw_dir: Path) -> None:
             path = raw_dir / name
             written.append(path)
             path.write_text(content)
+            path.chmod(0o600)  # the directory is already owner only
     except OSError:
         for path in written:
             try:
@@ -54,8 +65,17 @@ def save_raw(m: Measurement, report: dict, raw_dir: Path) -> None:
         raise
 
 
+# kex.completed: null when the log cannot say (lines of a proxy's ssh).
+_COMPLETED = {True: "completed", False: "not completed", None: "completion unknown"}
+
+
 def _v(value):
     return "–" if value is None else str(value)
+
+
+def _printable(text):
+    """Escapes control characters: ssh leaves some in text from the server."""
+    return "".join(c if c.isprintable() else c.encode("unicode_escape").decode() for c in text)
 
 
 def render_table(r: dict) -> str:
@@ -63,11 +83,11 @@ def render_table(r: dict) -> str:
     kh = c["known_hosts_state"]
     term = r["termination"]
     rows = [
-        ("Target", f"{t['host']}:{t['port']}" + (f" ({t['resolved_ip']})" if t["resolved_ip"] else "")),
+        ("Target", f"{t['host']}:{t['port']}" + (f" ({t['connected_ip']})" if t["connected_ip"] else "")),
         ("Client", f"{_v(c['version'])}, profile {c['profile']}, mode {c['mode']}"),
         ("Server", _v(r["server"]["banner"])),
         ("Key exchange", f"{_v(k['algorithm'])}  [{_v(k['pq_class'])}]  "
-                         f"{'completed' if k['completed'] else 'not completed'}"),
+                         f"{_COMPLETED[k['completed']]}"),
         ("Host key", f"{_v(h['algorithm'])}  [{_v(h['pq_class'])}]  trust: {_v(h['trust'])}"),
         ("Known hosts", ", ".join(kh["types"]) if kh["entry_present"] else "no entry for target"),
         ("StrictHostKey", _v(c["strict_host_key_checking"])),
@@ -78,11 +98,11 @@ def render_table(r: dict) -> str:
     ]
     width = max(len(a) for a, _ in rows)
     out = [f"pqc-check ssh  {r['timestamp']}", ""]
-    out += [f"{a.ljust(width)}  {b}" for a, b in rows]
+    out += [f"{a.ljust(width)}  {_printable(b)}" for a, b in rows]
     evidence = sorted({(e["line"], e["text"]) for lines in r["evidence"].values() for e in lines})
     if evidence:
         out += ["", "Evidence (ssh -vv log line)"]
-        out += [f"  {n:>5}  {text}" for n, text in evidence]
+        out += [f"  {n:>5}  {_printable(text)}" for n, text in evidence]
     if r["missing_evidence"]:
         out += ["", "Not observed"]
         out += [f"  {m['field']}: {m['reason']}" for m in r["missing_evidence"]]
@@ -110,7 +130,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--connect-timeout", type=int, default=5, help="ssh ConnectTimeout")
     s.add_argument("--ssh", default="ssh", help="ssh binary to measure (default: ssh in PATH)")
     s.add_argument("--json", action="store_true", help="print the JSON report")
-    s.add_argument("--raw-dir", type=Path, help="new directory for raw data and report.json")
+    s.add_argument("--raw-dir", type=Path, help="new directory for raw data and report.json (owner-only; contains host names, user name and paths: review before sharing)")
     return p
 
 
@@ -122,7 +142,10 @@ def _create_raw_dir(raw_dir: Path) -> list:
         created.append(p)
         p = p.parent
     try:
-        raw_dir.mkdir(parents=True, exist_ok=False)
+        # Raw data names hosts, users and paths: owner only. mode= is
+        # reduced by the umask, chmod sets it exactly (no effect on Windows).
+        raw_dir.mkdir(parents=True, exist_ok=False, mode=0o700)
+        raw_dir.chmod(0o700)
     except OSError:
         _remove_created(created[1:])  # parents made before the failure
         raise

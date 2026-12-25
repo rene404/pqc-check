@@ -29,6 +29,15 @@ def dc(*args, check=True, capture=True):
                           capture_output=capture, text=True)
 
 
+def service_ip(service):
+    """Address of a lab service from Docker: the live reference for
+    target.connected_ip (the recorded fixtures may have other addresses)."""
+    cid = dc("ps", "-q", service).stdout.strip()
+    return subprocess.run(["docker", "inspect", "-f",
+                           "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", cid],
+                          check=True, capture_output=True, text=True).stdout.strip()
+
+
 def get(d, path):
     for p in path:
         d = d[p]
@@ -72,6 +81,13 @@ def main():
         got = json.loads(r.stdout)
         want = json.loads((LAB / "expected" / f"client-{VERSION}" / f"{sid}.json").read_text())
         diffs = [".".join(p) for p in CORE if get(got, p) != get(want, p)]
+        # Connected address: none where the fixture has none, else the
+        # address of the server the scenario connects to (last of
+        # EXPECT_ADDRESSES, else the target).
+        server = (sc.get("EXPECT_ADDRESSES") or sc["TARGET"]).split()[-1]
+        ip_want = service_ip(server) if want["target"]["connected_ip"] else None
+        if got["target"]["connected_ip"] != ip_want:
+            diffs.append("target.connected_ip")
         fields_got = {f: [e["text"] for e in v] for f, v in got["evidence"].items()}
         fields_want = {f: [e["text"] for e in v] for f, v in want["evidence"].items()}
         if sorted(fields_got) != sorted(fields_want):
@@ -80,11 +96,13 @@ def main():
             failures += 1
             print(f"FAIL {sid}: {', '.join(diffs)}")
             for p in diffs:
-                if p != "evidence fields":
+                if p == "target.connected_ip":
+                    print(f"   got  {got['target']['connected_ip']}\n   want {ip_want} (Docker)")
+                elif p != "evidence fields":
                     path = tuple(p.split("."))
                     print(f"   got  {get(got, path)}\n   want {get(want, path)}")
         else:
-            print(f"ok   {sid}: {got['kex']['algorithm']} / {got['host_key']['algorithm']} "
+            print(f"ok   {sid}: {got['target']['connected_ip']} / {got['kex']['algorithm']} / {got['host_key']['algorithm']} "
                   f"/ {got['host_key']['trust']} / {got['termination']['reason']}")
     print(f"client {VERSION}: {'all ok' if not failures else f'{failures} failed'}")
     return 1 if failures else 0

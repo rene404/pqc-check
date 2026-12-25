@@ -17,6 +17,13 @@ for s in $SERVERS; do
   done
 done
 
+# lab-ed25519-only: one Ed25519 host key, not in any known_hosts file (its
+# scenario ends before host key verification).
+mkdir -p "$STATE/hostkeys/lab-ed25519-only"
+[ -f "$STATE/hostkeys/lab-ed25519-only/ssh_host_ed25519_key" ] || \
+  ssh-keygen -q -t ed25519 -N '' -C lab-ed25519-only-lab-host-key \
+    -f "$STATE/hostkeys/lab-ed25519-only/ssh_host_ed25519_key"
+
 mkdir -p "$STATE/client" "$STATE/decoy" "$STATE/known_hosts"
 [ -f "$STATE/client/id_ed25519" ] || \
   ssh-keygen -q -t ed25519 -N '' -C labuser-lab-client-key -f "$STATE/client/id_ed25519"
@@ -41,6 +48,13 @@ done
 kh_line lab-hybrid "$STATE/decoy/ssh_host_ed25519_key.pub" > "$STATE/known_hosts/changed"
 kh_line lab-hybrid "$STATE/hostkeys/lab-hybrid/ssh_host_mldsa44_ed25519_key.pub" > "$STATE/known_hosts/mldsa-only"
 kh_line lab-hybrid "$STATE/hostkeys/lab-hybrid/ssh_host_ed25519_key.pub" > "$STATE/known_hosts/ed25519-only"
+# "revoked": lab-hybrid's Ed25519 key marked @revoked and nothing else. With
+# other keys of the server on record, ssh asks for one of those types instead
+# and never sees the revoked key.
+{
+  printf '@revoked '
+  kh_line lab-hybrid "$STATE/hostkeys/lab-hybrid/ssh_host_ed25519_key.pub"
+} > "$STATE/known_hosts/revoked"
 chmod 644 "$STATE"/known_hosts/*
 
 echo "lab state ready"

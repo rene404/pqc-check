@@ -1,0 +1,7 @@
+# Client profile "port-2222-changed": port 2222; known_hosts records a
+# different key for lab-hybrid without a port: the lookup without the port
+# finds no match, and the key is treated as unknown.
+Host *
+    User labuser
+    Port 2222
+    UserKnownHostsFile /state/known_hosts/changed

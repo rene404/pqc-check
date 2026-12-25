@@ -26,11 +26,13 @@ is recreated.
 |---|---|
 | `compose.yaml`, `openssh/Dockerfile` | lab definition; lab files are copied into the image (no bind mounts) |
 | `openssh/Dockerfile.distro` | client with the distribution's `openssh-client` package (servers stay on the source build) |
-| `servers/<name>/sshd_config` | `lab-hybrid` (OpenSSH defaults), `lab-classic` (`KexAlgorithms curve25519-sha256`), `lab-none-auth` (accepts `none`) |
+| `servers/<name>/sshd_config` | `lab-hybrid` (OpenSSH defaults), `lab-classic` (`KexAlgorithms curve25519-sha256`), `lab-none-auth` (accepts `none`), `lab-ed25519-only` (only an Ed25519 host key) |
 | `profiles/<name>/ssh_config` | client profiles |
 
-Every server has host keys of all types `ssh-keygen -A` creates in 10.6
-(ed25519, ecdsa, rsa, mldsa44-ed25519). `known_hosts/all` lists all of them;
+Every server except `lab-ed25519-only` has host keys of all types
+`ssh-keygen -A` creates in 10.6 (ed25519, ecdsa, rsa, mldsa44-ed25519).
+`lab-ed25519-only` has one Ed25519 key and is in no known_hosts file
+(scenario 16 ends before host key verification). `known_hosts/all` lists all of them;
 `known_hosts/mldsa-only` only lab-hybrid's ML-DSA key.
 | `scenarios/NN-*.env` | target, profile, mode, the expectation from PLAN.md |
 | `scripts/measure.sh` | one measurement inside the client container |
@@ -41,6 +43,13 @@ Every server has host keys of all types `ssh-keygen -A` creates in 10.6
 | `openssh/versions.txt` | client versions: source builds with tarball SHA256, distribution builds with pinned base image |
 | `scripts/client-env.sh` | reads `openssh/versions.txt` for `CLIENT_VERSION` (used by all lab scripts) |
 | `runs/client-<version>/<scenario>/` | raw evidence of the latest run per client version |
+
+The lab network is internal, `172.30.0.0/24`. The servers have fixed
+addresses: `lab-hybrid` .10, `lab-classic` .11, `lab-none-auth` .12,
+`lab-ed25519-only` .13, `lab-closed` .14; the client gets one from .128/25.
+If the subnet collides with a local network, set another prefix, e.g.
+`LAB_NET_PREFIX=10.99.0`. Runs recorded before 2026-12-17 used addresses that
+Docker assigned at random.
 
 `lab-closed` is a running container with nothing listening on port 22.
 `unresolvable.invalid` (scenario 15) is a name that cannot resolve (`.invalid`,
@@ -56,7 +65,7 @@ CLIENT_VERSION=ubuntu-24.04 lab/scripts/run-all.sh   # distribution build
 docker compose -f lab/compose.yaml down -v   # remove lab incl. keys
 ```
 
-Per run, `runs/client-<version>/<scenario>/` contains (plus one `environment.txt` per version):
+Per run, `runs/client-<version>/<scenario>/` contains (plus one `environment.txt` per version, written by full runs only):
 
 | File | Content |
 |---|---|
@@ -67,6 +76,7 @@ Per run, `runs/client-<version>/<scenario>/` contains (plus one `environment.txt
 | `known_hosts.before/after/sources` | temp copy used for the run, and the hashed source files |
 | `server.log` | sshd log for the run window (`LogLevel VERBOSE`) |
 | `setup.log` | scenario 09 only: master connection before/after |
+| `environment.txt` | images and client version of this run (runs from 16 on; older runs: the version's `environment.txt`) |
 
 ## Verified results, client 10.6p2 (step 3 of the milestone)
 
@@ -143,6 +153,95 @@ contains `sntrup761x25519-sha512@openssh.com`, but only in sixth place behind
 `curve25519-sha256` and the ECDH methods; the server supports both, so the
 client's first choice, curve25519-sha256, wins.
 
+## Negotiation failures (scenarios 16, 17), all four clients
+
+Checked by hand against `runs/client-*/16-*/ssh-vv.log` and `…/17-*/ssh-vv.log`
+(server side: `server.log`). OpenSSH chooses in this order: key exchange,
+host key algorithm, then cipher/MAC/compression per direction (`kex.c`
+`kex_choose_conf()`); each failure ends with the same
+`Unable to negotiate with %s: %s. Their offer: %s` (`packet.c:2098`), the
+`%s` being one of five texts (`ssherr.c:93-102`).
+
+| # | Scenario | Evidence (log lines), same for all four clients | Observation |
+|---|---|---|---|
+| 16 | lab-ed25519-only, hostkey-ecdsa-only (`HostKeyAlgorithms ecdsa-sha2-nistp256`) | `kex: algorithm: <client default>`, `kex: host key algorithm: (no match)`, `Unable to negotiate … no matching host key type found. Their offer: ssh-ed25519`, no `Server host key:`, no NEWKEYS | key exchange selected, never used; no host key algorithm |
+| 17 | lab-hybrid, cipher-cbc-only (`Ciphers aes128-cbc`) | `kex: algorithm: <client default>`, `kex: host key algorithm: ssh-ed25519`, `Unable to negotiate … no matching cipher found. Their offer: chacha20-poly1305@openssh.com,…`, no `Server host key:`, no NEWKEYS | key exchange and host key algorithm selected, never used |
+
+`<client default>`: `mlkem768x25519-sha256` (10.6p2), `sntrup761x25519-sha512`
+(9.9p2), `curve25519-sha256` (Ubuntu 22.04), `sntrup761x25519-sha512@openssh.com`
+(Ubuntu 24.04), as in scenario 01. All four clients still support
+`aes128-cbc` and `ecdsa-sha2-nistp256`, so `ssh -G` succeeds everywhere.
+
+Source builds in these runs use OpenSSL 3.5.10 (rebuilt image); scenarios
+01–15 were recorded with 3.5.9. The negotiation does not depend on it; each
+new run directory has its own `environment.txt`.
+
+## Several addresses (scenario 18), all four clients
+
+`lab-multi` resolves to two addresses (`extra_hosts` of the client, in this
+order): `lab-closed` (.14, nothing listening) and `lab-hybrid` (.10).
+`run-all.sh` checks the order in the log (`EXPECT_ADDRESSES` in the scenario)
+and stops if ssh did not try the first address, fail, and then connect to the
+second; it records the address from Docker as `lab_connected_ip` in
+`run.txt`. ssh tries each address in a loop (`sshconnect.c:522` in 10.6p2,
+`:485` in 8.9p1) and logs a failure per address (`:541`/`:504`) before
+`Connection established.` (`:559`/`:522`), which names no address.
+
+| # | Evidence (log lines), same for all four clients | Observation |
+|---|---|---|
+| 18 | `Connecting to lab-multi [172.30.0.14] port 22.`, `connect to address 172.30.0.14 port 22: Connection refused`, `Connecting to lab-multi [172.30.0.10] port 22.`, `Connection established.`, `kex: algorithm: <client default>`, `Host key verification failed.` | connected to the second address; host key unknown (`lab-multi` is in no known_hosts) |
+
+`run.txt` still records `resolved_ip=172.30.0.14`: the runner takes the first
+address `getent` returns, not the one ssh connected to.
+
+## known_hosts lookup without the port (scenarios 19, 20), all four clients
+
+`lab-hybrid` also listens on port 2222. Both profiles connect to port 2222;
+known_hosts records `lab-hybrid` without a port only. ssh looks up
+`[lab-hybrid]:2222` first; if no key is recorded for it (`HOST_NEW`), no
+`HostKeyAlias` is set and the port is not 22, it checks again without the
+port, read-only and quiet (`sshconnect.c:1181-1192` in 10.6p2,
+`:1106-1117` in 8.9p1). Only if that finds a matching key does it log
+`found matching key w/out port`; a different key there fails quietly
+(`readonly == ROQUIET`, `:1319`) and the key counts as unknown.
+
+| # | Profile | Evidence (log lines), same for all four clients | Observation |
+|---|---|---|---|
+| 19 | port-2222 (known_hosts `all`) | `Connecting to lab-hybrid [172.30.0.10] port 2222.`, `checking without port identifier`, `Host 'lab-hybrid' is known and matches the ED25519 host key.`, `found matching key w/out port`, `Permission denied (publickey).` | trust verified through the entry without port |
+| 20 | port-2222-changed (known_hosts `changed`: decoy key for `lab-hybrid`) | `checking without port identifier`, no `is known and matches`, no `REMOTE HOST IDENTIFICATION HAS CHANGED`, `Host key verification failed.` | key unknown (BatchMode + `ask`), not changed |
+
+## Proxy only for the real run (scenario 21), all four clients
+
+The profile `proxy-match-exec` sets a `ProxyCommand` inside
+`Match !exec "grep -qxz -- -G /proc/$PPID/cmdline"`. ssh runs a `Match exec`
+command via `$SHELL -c` as its own child (`readconf.c:525-560`,
+`execute_in_shell`), so `$PPID` is the ssh process and the match is true
+unless that ssh was started with `-G`. `ssh -G` therefore shows no
+`proxycommand` line, while `ssh -vv` connects through the proxy (a bash
+`/dev/tcp` relay). ssh logs the proxy in all four versions:
+`Executing proxy command:` (`sshconnect.c:243` in 10.6p2, `:214` in 8.9p1);
+a `ProxyJump` adds `Setting implicit ProxyCommand from ProxyJump:` (`ssh.c:1327`)
+and a `ProxyUseFdpass` proxy logs `Executing proxy dialer command:` (`:160`).
+
+| # | Evidence (log lines), same for all four clients | Observation |
+|---|---|---|
+| 21 | `Executing command: 'grep -qxz -- -G /proc/$PPID/cmdline'`, `match found`, `Executing proxy command: exec bash -c '…/dev/tcp/lab-hybrid/22…'`, no `Connecting to`, no `Connection established.`, `kex: algorithm: <client default>`, `Host 'lab-hybrid' is known and matches the ED25519 host key.`, `Permission denied (publickey).` | connected through a proxy that `ssh -G` did not show |
+
+## Revoked host key (scenarios 22, 23), all four clients
+
+known_hosts holds one line, `@revoked lab-hybrid ssh-ed25519 …` (sshd(8)).
+ssh prints a warning (`sshconnect.c:1287-1305` in 10.6p2) and aborts, unless
+`StrictHostKeyChecking` is `no`/`off`; then it goes on.
+
+| # | Profile | Evidence (log lines), same for all four clients | Observation |
+|---|---|---|---|
+| 22 | revoked-strict (`yes`) | `WARNING: REVOKED HOST KEY DETECTED!`, `ED25519 host key for lab-hybrid was revoked and you have requested strict checking.`, `Host key verification failed.`, no NEWKEYS | not completed, trust revoked, host_key_rejected |
+| 23 | revoked-nonstrict (`no`) | `WARNING: REVOKED HOST KEY DETECTED!`, NEWKEYS sent + received, `Permission denied (publickey).` | completed with a revoked key, trust revoked |
+
+If known_hosts also has other keys of the server, ssh asks for one of those
+types: with the Ed25519 key revoked and all keys on record, all four clients
+negotiated an ECDSA host key and never saw the revoked one.
+
 ## Findings that matter for the parser
 
 1. **The PQ warning is not a reliable signal.** The client prints it only if
@@ -201,6 +300,32 @@ client's first choice, curve25519-sha256, wins.
 14. **A distribution's LTS client can be classical by default.** Ubuntu 22.04
     negotiates `curve25519-sha256` with a server that offers ML-KEM and sntrup
     (see the Ubuntu table above).
+15. **`Unable to negotiate` does not mean "no key exchange".** The text after
+    the colon names what failed. A host key mismatch also logs
+    `kex: host key algorithm: (no match)` (`kex.c:925`), the same literal as
+    for key exchange; a cipher mismatch comes after both algorithms were
+    selected (scenarios 16, 17). v0.1.1 reports all of these as
+    `no_kex_match` and takes `(no match)` as a host key algorithm name.
+16. **The first address in the log is not the connected one.** With several
+    addresses, ssh logs `Connecting to` for each attempt; only the last one
+    before `Connection established.` is connected (scenario 18). v0.1.1
+    reports the first.
+17. **A key can be trusted through an entry without the port.** On a port
+    other than 22, an entry for the plain host name counts if the key
+    matches (scenario 19, `found matching key w/out port`). v0.1.1 reports
+    `known_hosts_state.entry_present: false` there, and `--raw-dir` leaves
+    that entry out. `checking without port identifier` alone proves nothing
+    (scenario 20).
+18. **`ssh -G` can miss a proxy.** A `Match exec` can decide differently for
+    `ssh -G` and the real run (scenario 21). The log still names the proxy
+    (`Executing proxy command:`). v0.1.1 checks `ssh -G` only and reports
+    such a run as a normal measurement with `proxy: none`.
+
+19. **Text from the server is in the log, with its line breaks.** `log.c` does
+    not encode `\n` on stderr. With `LogVerbose=*` ssh starts each message
+    with `<file>:<function>():<line> (pid=<pid>): ` (with `bin=<argv0>, ` since
+    10.0; the process id since 8.7). Lines logged before the configuration is
+    read have no such tag, the login banner (`sshconnect2.c:581`) never has one.
 
 ## Experiment: sessions over an existing master connection
 

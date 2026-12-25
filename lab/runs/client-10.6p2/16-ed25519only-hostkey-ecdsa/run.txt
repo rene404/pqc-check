@@ -1,0 +1,9 @@
+target=lab-ed25519-only
+profile=hostkey-ecdsa-only
+mode=profile
+timeout_seconds=15
+started=2026-12-25T12:32:00Z
+ended=2026-12-25T12:32:00Z
+ssh_exit=255
+resolved_ip=172.30.0.13
+profile_known_hosts_unchanged=yes

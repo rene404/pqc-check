@@ -1,0 +1,7 @@
+# Client profile "hostkey-ecdsa-only": only ECDSA P-256 host keys allowed.
+# Against lab-ed25519-only no host key algorithm matches; key exchange is
+# chosen first (kex.c), so it is selected but never used.
+Host *
+    User labuser
+    UserKnownHostsFile /state/known_hosts/all
+    HostKeyAlgorithms ecdsa-sha2-nistp256

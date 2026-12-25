@@ -2,10 +2,13 @@
 import io
 import json
 import os
+import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -20,7 +23,7 @@ EXPECTED = ROOT / "lab" / "expected" / "client-10.6p2" / "01-hybrid-default.json
 # UserKnownHostsFile it was given (to prove writes only reach the temp copy).
 FAKE_SSH = textwrap.dedent(f"""\
     #!{sys.executable}
-    import os, sys, time
+    import os, re, subprocess, sys, time
     from pathlib import Path
     fx = Path(os.environ["FAKE_FIXTURE"])
     args = sys.argv[1:]
@@ -36,10 +39,16 @@ FAKE_SSH = textwrap.dedent(f"""\
         out = (fx / "ssh-G.txt").read_text().replace("<tmp-known-hosts>", kh)
         sys.stdout.write(out + os.environ.get("FAKE_EXTRA_G", "")); sys.exit(0)
     if args[0] == "-vv":
+        if "FAKE_BACKGROUND" in os.environ:  # inherits stdout and stderr
+            subprocess.Popen(["sleep", os.environ["FAKE_BACKGROUND"]])
         kh = next(a.split("=", 1)[1] for a in args if a.startswith("UserKnownHostsFile="))
         with open(kh, "a") as f:
             f.write("written-by-ssh ssh-ed25519 AAAA\\n")
-        sys.stderr.write((fx / "ssh-vv.log").read_text().replace("<tmp-known-hosts>", kh))
+        log = (fx / "ssh-vv.log").read_text().replace("<tmp-known-hosts>", kh)
+        # ssh logs its own process id (a wrapper that does not exec: another one).
+        pid = os.environ.get("FAKE_PID", os.getpid())
+        # A script does not get argv[0], so tag like 8.7 to 9.9: without it.
+        sys.stderr.write(re.sub(r"(bin=ssh, )?pid=[0-9]+", f"pid={{pid}}", log))
         sys.stderr.flush()
         time.sleep(float(os.environ.get("FAKE_SLEEP", "0")))
         sys.exit(255)
@@ -64,7 +73,7 @@ class CliTest(unittest.TestCase):
     def tearDown(self):
         for k in self.env:
             os.environ.pop(k, None)
-        for k in ("FAKE_SLEEP", "FAKE_EXTRA_G", "FAKE_G_SLEEP", "FAKE_V_SLEEP"):
+        for k in ("FAKE_SLEEP", "FAKE_EXTRA_G", "FAKE_G_SLEEP", "FAKE_V_SLEEP", "FAKE_BACKGROUND", "FAKE_PID"):
             os.environ.pop(k, None)
         self.tmp.cleanup()
 
@@ -84,8 +93,14 @@ class CliTest(unittest.TestCase):
         for key in ("kex", "host_key", "events", "termination", "missing_evidence", "user_auth"):
             self.assertEqual(r[key], want[key], key)
         self.assertEqual(r["client"]["known_hosts_state"], want["client"]["known_hosts_state"])
-        self.assertEqual(r["target"]["resolved_ip"], want["target"]["resolved_ip"])
+        self.assertEqual(r["target"]["connected_ip"], want["target"]["connected_ip"])
         self.assertEqual(r["measurement"]["known_hosts_sources"], [str(self.user_kh)])
+
+    def test_schema_version_first(self):
+        rc, r = self.run_cli()
+        self.assertEqual(rc, 0)
+        self.assertEqual(next(iter(r)), "schema_version")
+        self.assertEqual(r["schema_version"], "1.0.0")
 
     def test_user_known_hosts_never_written(self):
         before = self.user_kh.read_bytes()
@@ -115,12 +130,90 @@ class CliTest(unittest.TestCase):
         self.assertEqual(r["termination"], {"reason": "timeout", "source": "runner", "ssh_exit": None})
         self.assertEqual(r["kex"]["algorithm"], "mlkem768x25519-sha256")
 
+    def test_background_process_does_not_delay_the_end(self):
+        # A ProxyCommand can leave a process that keeps ssh's stderr open
+        # (lab scenario 21): ssh ended, so this is no timeout.
+        os.environ["FAKE_BACKGROUND"] = "4"
+        rc, r = self.run_cli("--timeout", "3", "--connect-timeout", "1")
+        self.assertEqual(r["termination"], {"reason": "auth_denied", "source": "log"})
+
+    def test_nothing_left_running(self):
+        for sleep in ("0", "5"):  # ssh ends by itself; pqc-check stops it
+            with self.subTest(sleep=sleep):
+                os.environ["FAKE_BACKGROUND"] = "47.125"
+                os.environ["FAKE_SLEEP"] = sleep
+                self.run_cli("--timeout", "3", "--connect-timeout", "1")
+                time.sleep(0.2)
+                ps = subprocess.run(["ps", "-axo", "command"], capture_output=True, text=True).stdout \
+                    if shutil.which("ps") else ""
+                self.assertNotIn("sleep 47.125", ps)
+
+    def test_tags_of_another_process(self):
+        os.environ["FAKE_PID"] = "1"
+        rc, r = self.run_cli()
+        self.assertEqual(r["kex"], {"algorithm": None, "pq_class": None, "completed": None})
+        self.assertIsNone(r["host_key"]["trust"])
+
+    def test_random_name(self):
+        """argv[0] for `ssh -vv`: new for each run, not in report or raw data."""
+        import dataclasses
+        from pqc_check.measure import _run_ssh, measure
+        log = Path(self.tmp.name) / "log"
+        names = {_run_ssh("/bin/sh", ["-c", "exit 0"], log, 5)[0] for _ in range(2)}
+        self.assertEqual(len(names), 2)
+        m = measure("lab-hybrid", [], "default", ssh=str(self.ssh))
+        self.assertRegex(m.run.ssh_name, r"^[0-9a-f]{16}/ssh$")
+        m = dataclasses.replace(m, log=m.log.replace("(pid=", f"(bin={m.run.ssh_name}, pid="))
+        raw = Path(self.tmp.name) / "raw"
+        raw.mkdir()
+        report = cli.full_report(m, raw)
+        self.assertEqual(report["host_key"]["trust"], "verified")
+        cli.save_raw(m, report, raw)
+        for f in raw.iterdir():
+            self.assertNotIn(m.run.ssh_name.split("/")[0], f.read_text(), f.name)
+        self.assertIn("(bin=ssh, pid=", (raw / "ssh-vv.log").read_text())
+
+    def test_control_characters_do_not_reach_the_terminal(self):
+        rc, r = self.run_cli()
+        r["server"]["banner"] = "a\b\x1b[2Jb"
+        r["evidence"]["server.banner"][0]["text"] = "c\rd"
+        out = cli.render_table(r)
+        self.assertEqual([c for c in out if not c.isprintable() and c != "\n"], [])
+        self.assertIn("a\\x08\\x1b[2Jb", out)
+
     def test_proxy_not_measured(self):
         os.environ["FAKE_EXTRA_G"] = "proxyjump jump.example\n"
         rc, r = self.run_cli()
         self.assertEqual(r["client"]["proxy"], "proxy_detected")
         self.assertEqual(r["termination"]["reason"], "not_measured")
         self.assertFalse(any(c[0] == "-vv" for c in self.calls()))
+
+    def test_proxy_only_in_log(self):
+        # Scenario 21: ssh -G shows no proxy, the real run used one.
+        os.environ["FAKE_FIXTURE"] = str(ROOT / "lab" / "runs" / "client-10.6p2"
+                                         / "21-hybrid-proxy-match-exec")
+        rc, r = self.run_cli()
+        self.assertEqual(r["client"]["proxy"], "proxy_detected")
+        self.assertIsNone(r["target"]["connected_ip"])
+        self.assertEqual(r["termination"], {"reason": "auth_denied", "source": "log"})
+        self.assertTrue(any(c[0] == "-vv" for c in self.calls()))
+
+    def test_completion_unknown_in_table(self):
+        # A ProxyJump in the log: the table must not say "not completed".
+        fx = Path(self.tmp.name) / "fixture"
+        fx.mkdir()
+        for name in ("ssh-V.txt", "ssh-G.txt"):
+            (fx / name).write_text((FIXTURE / name).read_text())
+        (fx / "ssh-vv.log").write_text(
+            "debug1: Setting implicit ProxyCommand from ProxyJump: ssh -vv -W '[%h]:%p' jump\n"
+            "debug1: Executing proxy command: exec ssh -vv -W '[%h]:%p' jump\n")
+        os.environ["FAKE_FIXTURE"] = str(fx)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            cli.main(["ssh", "--ssh", str(self.ssh), "lab-hybrid"])
+        row = next(l for l in out.getvalue().splitlines() if l.startswith("Key exchange"))
+        self.assertIn("completion unknown", row)
+        self.assertNotIn("not completed", row)
 
     def test_raw_dir_written_and_not_overwritten(self):
         raw = Path(self.tmp.name) / "raw"
@@ -132,6 +225,30 @@ class CliTest(unittest.TestCase):
         rc, _ = self.run_cli("--raw-dir", str(raw))
         self.assertEqual(rc, 2)
 
+    def test_raw_known_hosts_only_target_lines(self):
+        raw = Path(self.tmp.name) / "raw"
+        rc, r = self.run_cli("--raw-dir", str(raw))
+        self.assertEqual(rc, 0)
+        before = (raw / "known_hosts.before").read_text().splitlines()
+        after = (raw / "known_hosts.after").read_text().splitlines()
+        self.assertEqual(len(before), 4)
+        self.assertTrue(all(l.startswith("lab-hybrid ") for l in before + after))
+        self.assertEqual(before, after)  # the line the fake ssh appended is for another host
+
+    @unittest.skipIf(os.name == "nt", "POSIX permissions")
+    def test_raw_dir_owner_only(self):
+        raw = Path(self.tmp.name) / "a" / "raw"
+        old = os.umask(0o022)  # a common umask that would leave files world-readable
+        try:
+            rc, _ = self.run_cli("--raw-dir", str(raw))
+        finally:
+            os.umask(old)
+        self.assertEqual(rc, 0)
+        self.assertEqual(stat.S_IMODE(raw.stat().st_mode), 0o700)
+        files = list(raw.iterdir())
+        self.assertTrue(files)
+        for f in files:
+            self.assertEqual(stat.S_IMODE(f.stat().st_mode), 0o600, f.name)
 
     def test_raw_dir_not_creatable_fails_before_measuring(self):
         blocker = Path(self.tmp.name) / "file"
@@ -234,6 +351,20 @@ class CliTest(unittest.TestCase):
         self.assertFalse(top.exists())
         self.assertEqual(json.loads(out.getvalue())["raw"]["dir"], None)
 
+    def test_log_tags_requested_before_the_profile(self):
+        # The first value wins (readconf.c): a profile cannot turn them off.
+        self.run_cli("-o", "LogVerbose=none")
+        vv = next(c for c in self.calls() if c[0] == "-vv")
+        self.assertLess(vv.index("LogVerbose=*"), vv.index("LogVerbose=none"))
+
+    def test_log_tags_only_with_process_id(self):
+        # 8.5/8.6 know LogVerbose but do not log the process id.
+        from pqc_check.measure import measurement_options
+        for version, wanted in (((8, 4), False), ((8, 6), False), ((8, 7), True), (None, True)):
+            with self.subTest(version=version):
+                self.assertEqual("LogVerbose=*" in measurement_options("kh", 5, "profile", version),
+                                 wanted)
+
     def test_old_client_gets_no_unknown_options(self):
         old = Path(self.tmp.name) / "fx-old"
         old.mkdir()
@@ -245,6 +376,7 @@ class CliTest(unittest.TestCase):
         for c in self.calls():
             self.assertNotIn("ForkAfterAuthentication=no", c)
             self.assertNotIn("KnownHostsCommand=none", c)
+            self.assertNotIn("LogVerbose=*", c)
 
     def test_destination_host_as_given(self):
         from pqc_check.measure import destination_host

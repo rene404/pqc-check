@@ -1,5 +1,7 @@
 # sshd_config for lab-hybrid (lab only, synthetic keys from the lab-state volume)
 Port 22
+# Second port (scenarios 19/20): known_hosts lookup with a port.
+Port 2222
 HostKey /state/hostkeys/lab-hybrid/ssh_host_ed25519_key
 HostKey /state/hostkeys/lab-hybrid/ssh_host_ecdsa_key
 HostKey /state/hostkeys/lab-hybrid/ssh_host_rsa_key

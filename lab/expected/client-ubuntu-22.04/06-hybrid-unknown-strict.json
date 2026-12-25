@@ -7,7 +7,7 @@
   "target": {
     "host": "lab-hybrid",
     "port": 22,
-    "resolved_ip": "172.30.0.4"
+    "connected_ip": "172.30.0.10"
   },
   "client": {
     "version": "OpenSSH_8.9p1 Ubuntu-3ubuntu0.18",
@@ -55,37 +55,47 @@
     "source": "log"
   },
   "evidence": {
+    "target.connected_ip": [
+      {
+        "line": 7,
+        "text": "debug1: Connecting to lab-hybrid [172.30.0.10] port 22."
+      },
+      {
+        "line": 11,
+        "text": "debug1: Connection established."
+      }
+    ],
     "server.banner": [
       {
-        "line": 24,
+        "line": 28,
         "text": "debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6"
       }
     ],
     "kex.algorithm": [
       {
-        "line": 58,
+        "line": 66,
         "text": "debug1: kex: algorithm: curve25519-sha256"
       }
     ],
     "host_key.algorithm": [
       {
-        "line": 59,
+        "line": 67,
         "text": "debug1: kex: host key algorithm: ssh-ed25519"
       }
     ],
     "host_key.trust": [
       {
-        "line": 67,
+        "line": 77,
         "text": "No ED25519 host key is known for lab-hybrid and you have requested strict checking."
       },
       {
-        "line": 68,
+        "line": 78,
         "text": "Host key verification failed."
       }
     ],
     "termination.reason": [
       {
-        "line": 68,
+        "line": 78,
         "text": "Host key verification failed."
       }
     ]

@@ -5,8 +5,11 @@ first (for each option the first obtained value wins, ssh_config(5)), then
 the profile options, then the destination. The user's files are never
 written: known_hosts is copied into a fresh temporary file per run.
 """
+import os
 import re
+import secrets
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
@@ -15,7 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional
 
-from .parser import RunInfo, connected_address, parse_ssh_g
+from .parser import RunInfo, parse_ssh_g
 
 TMP_KNOWN_HOSTS = "<tmp-known-hosts>"
 
@@ -29,6 +32,12 @@ NOTE = ("A new connection is measured with the given client profile; existing "
 # they turn off, so leaving them out there is safe.
 FORK_OPTION_SINCE = (8, 7)              # ForkAfterAuthentication
 KNOWN_HOSTS_COMMAND_SINCE = (8, 5)      # KnownHostsCommand
+
+# LogVerbose exists since 8.5, but only since 8.7 does it mark each message
+# with the process id (log.c), which is what the parser needs to tell ssh's
+# own lines from text the server sent. Without it the parser reports the
+# connection values as null.
+LOG_TAG_SINCE = (8, 7)
 
 
 def openssh_version(ssh_v: str) -> Optional[tuple]:
@@ -61,6 +70,7 @@ def measurement_options(known_hosts: str, connect_timeout: int, mode: str,
         "-o", "IdentityAgent=none",
         "-o", "PermitLocalCommand=no",
         "-o", "UpdateHostKeys=no",
+        *(["-o", "LogVerbose=*"] if _supports(version, LOG_TAG_SINCE) else []),
         "-o", f"ConnectTimeout={connect_timeout}",
         "-o", f"UserKnownHostsFile={known_hosts}",
     ]
@@ -100,6 +110,35 @@ class MeasurementError(Exception):
 def _run(cmd, timeout=None):
     return subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True,
                           text=True, errors="replace", timeout=timeout)
+
+
+def _run_ssh(ssh, args, log_file, timeout):
+    """`ssh -vv`: (argv[0], process id, exit code or None on timeout).
+
+    argv[0] is random: ssh writes it into the mark of its log lines (since
+    10.0), so text the server sends cannot carry that mark. With a `/` and not
+    an executable, a ProxyJump falls back to plain `ssh` (ssh.c:1297)."""
+    name = f"{secrets.token_hex(8)}/ssh"
+    # To a file, not a pipe: a process a ProxyCommand leaves behind would keep
+    # a pipe open after ssh has ended. Own session: such processes are stopped
+    # with ssh.
+    with open(log_file, "wb") as err:
+        p = subprocess.Popen([name, "-vv", *args], executable=shutil.which(ssh),
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=err,
+                             start_new_session=True)
+        try:
+            return name, p.pid, p.wait(timeout)
+        except subprocess.TimeoutExpired:
+            return name, p.pid, None
+        finally:
+            if hasattr(os, "killpg"):
+                try:
+                    os.killpg(p.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    pass  # nothing left
+            if p.poll() is None:
+                p.kill()
+                p.wait()
 
 
 class Deadline:
@@ -196,22 +235,19 @@ def measure(target: str, profile_args: List[str], profile_name: str, mode: str =
         cfg = parse_ssh_g(ssh_g)
         proxy = "proxyjump" in cfg or "proxycommand" in cfg
 
-        log, exit_code, timed_out = "", None, False
+        log, exit_code, timed_out, ssh_name, ssh_pid = "", None, False, None, None
+        log_file = Path(tmp) / "ssh-vv.log"
         if not proxy:
-            try:
-                # The connection needs at least ConnectTimeout; if ssh -G (Match
-                # exec) used up the limit, a timeout would wrongly blame the server.
-                left = deadline.remaining()
-                if left < connect_timeout + 1:
-                    raise MeasurementError(
-                        f"only {left:.1f}s of the {timeout}s time limit left for the "
-                        f"connection after ssh -G (slow Match exec?); raise --timeout")
-                r = _run([ssh, "-vv", *args], timeout=left)
-                log, exit_code = r.stderr, r.returncode
-            except subprocess.TimeoutExpired as e:
-                err = e.stderr or ""
-                log = err.decode(errors="replace") if isinstance(err, bytes) else err
-                timed_out = True
+            # The connection needs at least ConnectTimeout; if ssh -G (Match
+            # exec) used up the limit, a timeout would wrongly blame the server.
+            left = deadline.remaining()
+            if left < connect_timeout + 1:
+                raise MeasurementError(
+                    f"only {left:.1f}s of the {timeout}s time limit left for the "
+                    f"connection after ssh -G (slow Match exec?); raise --timeout")
+            ssh_name, ssh_pid, exit_code = _run_ssh(ssh, args, log_file, left)
+            timed_out = exit_code is None
+            log = log_file.read_text(errors="replace")
         log = log.replace(str(kh), TMP_KNOWN_HOSTS)
         after = kh.read_text()
 
@@ -222,8 +258,8 @@ def measure(target: str, profile_args: List[str], profile_name: str, mode: str =
         # The destination as given (an alias stays an alias); known_hosts
         # lookups use the HostName from ssh -G (parser).
         run=RunInfo(target=destination_host(target), profile=profile_name, mode=mode,
-                    resolved_ip=connected_address(log), exit_code=exit_code,
-                    timed_out=timed_out),
+                    exit_code=exit_code,
+                    timed_out=timed_out, ssh_name=ssh_name, ssh_pid=ssh_pid),
         ssh_v=ssh_v_text,
         ssh_g=ssh_g,
         ssh_g_stderr=ssh_g_stderr,

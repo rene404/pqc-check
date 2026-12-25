@@ -1,8 +1,11 @@
 OpenSSH_8.9p1 Ubuntu-3ubuntu0.18, OpenSSL 3.0.2 15 Mar 2022
 debug1: Reading configuration data /lab/profiles/default/ssh_config
 debug1: /lab/profiles/default/ssh_config line 2: Applying options for *
-debug2: resolving "lab-closed" port 22
-debug1: Connecting to lab-closed [172.30.0.2] port 22.
-debug2: fd 3 setting O_NONBLOCK
-debug1: connect to address 172.30.0.2 port 22: Connection refused
-ssh: connect to host lab-closed port 22: Connection refused
+debug2: ssh.c:main():1531 (pid=158): resolving "lab-closed" port 22
+debug3: ssh.c:resolve_host():262 (pid=158): lookup lab-closed:22
+debug3: sshconnect.c:ssh_connect_direct():498 (pid=158): entering
+debug1: sshconnect.c:ssh_connect_direct():526 (pid=158): Connecting to lab-closed [172.30.0.14] port 22.
+debug3: misc.c:set_sock_tos():282 (pid=158): set socket 3 IP_TOS 0x10
+debug2: misc.c:set_nonblock():122 (pid=158): fd 3 setting O_NONBLOCK
+debug1: sshconnect.c:ssh_connect_direct():545 (pid=158): connect to address 172.30.0.14 port 22: Connection refused
+sshconnect.c:ssh_connect_direct():558 (pid=158): ssh: connect to host lab-closed port 22: Connection refused

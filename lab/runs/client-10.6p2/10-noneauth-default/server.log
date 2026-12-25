@@ -1,0 +1,5 @@
+Connection from 172.30.0.129 port 36688 on 172.30.0.12 port 22 rdomain ""
+Accepted none for labuser from 172.30.0.129 port 36688 ssh2
+User child is on pid 16
+Received disconnect from 172.30.0.129 port 36688:11: disconnected by user
+Disconnected from user labuser 172.30.0.129 port 36688

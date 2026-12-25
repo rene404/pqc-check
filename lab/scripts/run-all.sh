@@ -16,7 +16,7 @@ mkdir -p "$RUNS"
 
 "${DC[@]}" up -d --build --force-recreate
 "${DC[@]}" exec -T client bash -c '
-  for h in lab-hybrid lab-classic lab-none-auth; do
+  for h in lab-hybrid lab-classic lab-none-auth lab-ed25519-only; do
     for i in $(seq 50); do (echo > /dev/tcp/$h/22) 2>/dev/null && break; sleep 0.2; done
   done'
 
@@ -33,7 +33,39 @@ mkdir -p "$RUNS"
   echo "base_image=$(sed -n 's/^ARG BASE_IMAGE=//p' openssh/Dockerfile)"
   echo "client_ssh_version=$("${DC[@]}" exec -T client ssh -V 2>&1)"
   echo "docker=$(docker version --format '{{.Server.Version}}')"
-} > "$RUNS/environment.txt"
+} > "$RUNS/.environment.new"
+# Every run directory records the environment it ran in. The shared
+# environment.txt is only replaced by a full run; a partial run must not
+# rewrite it for scenarios it did not run.
+
+# Address of a lab service, from Docker (independent of the parser).
+service_ip() {
+  docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' \
+    "$("${DC[@]}" ps -q "$1")"
+}
+
+# EXPECT_ADDRESSES="svc1 svc2 ...": the log must show ssh trying each
+# address in this order, every one but the last failing, the last connecting.
+check_addresses() {
+  local log=$1 last=0 n ip svc i=0 count
+  set -- $EXPECT_ADDRESSES
+  count=$#
+  for svc; do
+    i=$((i + 1))
+    ip=$(service_ip "$svc")
+    n=$(grep -nF "Connecting to $TARGET [$ip] port 22." "$log" | head -1 | cut -d: -f1)
+    [ -n "$n" ] && [ "$n" -gt "$last" ] || { echo "   address check: no attempt to $svc ($ip) after line $last"; return 1; }
+    last=$n
+    if [ $i -lt $count ]; then
+      n=$(grep -nF "connect to address $ip port 22: " "$log" | head -1 | cut -d: -f1)
+    else
+      n=$(grep -nF "Connection established." "$log" | head -1 | cut -d: -f1)
+    fi
+    [ -n "$n" ] && [ "$n" -gt "$last" ] || { echo "   address check: $svc ($ip) did not end as expected"; return 1; }
+    last=$n
+  done
+  echo "lab_connected_ip=$ip" >> "$(dirname "$log")/run.txt"
+}
 
 cm() { "${DC[@]}" exec -T client ssh -F /lab/profiles/controlmaster/ssh_config "$@" lab-hybrid 2>&1; }
 
@@ -46,7 +78,7 @@ for f in scenarios/*.env; do
     [ $match = yes ] || continue
   fi
   (
-    TIMEOUT=15 SETUP= CLIENTS=
+    TIMEOUT=15 SETUP= CLIENTS= EXPECT_ADDRESSES=
     # shellcheck disable=SC1090
     source "$f"
     if [ -n "$CLIENTS" ] && [[ " $CLIENTS " != *" $CLIENT_VERSION "* ]]; then
@@ -74,10 +106,24 @@ for f in scenarios/*.env; do
       printf '%s' "$setup_log" > "$RUNS/$id/setup.log"
     fi
     sleep 1
-    if [ "$TARGET" != lab-closed ] && "${DC[@]}" config --services | grep -qx "$TARGET"; then
-      "${DC[@]}" logs --no-log-prefix --since "$since" "$TARGET" > "$RUNS/$id/server.log" 2>&1 || true
+    # Not `config --services | grep -q`: with pipefail an early grep exit can
+    # fail the pipeline (SIGPIPE) and the server log is skipped.
+    server=$TARGET
+    [ -n "$EXPECT_ADDRESSES" ] && server=${EXPECT_ADDRESSES##* }
+    if [ "$server" != lab-closed ] && grep -qx "$server" <<< "$("${DC[@]}" config --services)"; then
+      "${DC[@]}" logs --no-log-prefix --since "$since" "$server" > "$RUNS/$id/server.log" 2>&1 || true
     fi
     cp "$f" "$RUNS/$id/scenario.env"
-    grep -E '^ssh_exit|^profile_known' "$RUNS/$id/run.txt" | sed 's/^/   /'
+    cp "$RUNS/.environment.new" "$RUNS/$id/environment.txt"
+    if [ -n "$EXPECT_ADDRESSES" ]; then
+      check_addresses "$RUNS/$id/ssh-vv.log" || exit 1
+    fi
+    grep -E '^ssh_exit|^profile_known|^lab_connected' "$RUNS/$id/run.txt" | sed 's/^/   /'
   )
 done
+
+if [ ${#selected[@]} -eq 0 ]; then
+  mv "$RUNS/.environment.new" "$RUNS/environment.txt"
+else
+  rm -f "$RUNS/.environment.new"
+fi

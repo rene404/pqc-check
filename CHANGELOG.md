@@ -62,6 +62,8 @@
   See README, "Limits". Lab: all raw logs recorded again; the expected
   reports differ in evidence line numbers and in the lab addresses of runs
   recorded before the fixed subnet.
+- Fix: a process that a `ProxyCommand` leaves running no longer turns a
+  finished run into `termination.reason = timeout`.
 - Fix: `client.known_hosts_state` with `HostKeyAlias` on a port other than 22
   looked up `[alias]:port`; ssh looks up the alias without a port.
 

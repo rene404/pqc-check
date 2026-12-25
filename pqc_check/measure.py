@@ -204,6 +204,7 @@ def measure(target: str, profile_args: List[str], profile_name: str, mode: str =
         proxy = "proxyjump" in cfg or "proxycommand" in cfg
 
         log, exit_code, timed_out = "", None, False
+        log_file = Path(tmp) / "ssh-vv.log"
         if not proxy:
             try:
                 # The connection needs at least ConnectTimeout; if ssh -G (Match
@@ -213,12 +214,15 @@ def measure(target: str, profile_args: List[str], profile_name: str, mode: str =
                     raise MeasurementError(
                         f"only {left:.1f}s of the {timeout}s time limit left for the "
                         f"connection after ssh -G (slow Match exec?); raise --timeout")
-                r = _run([ssh, "-vv", *args], timeout=left)
-                log, exit_code = r.stderr, r.returncode
-            except subprocess.TimeoutExpired as e:
-                err = e.stderr or ""
-                log = err.decode(errors="replace") if isinstance(err, bytes) else err
+                # To a file, not a pipe: a process a ProxyCommand leaves
+                # behind would keep a pipe open after ssh has ended.
+                with open(log_file, "wb") as err:
+                    exit_code = subprocess.run(
+                        [ssh, "-vv", *args], stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL, stderr=err, timeout=left).returncode
+            except subprocess.TimeoutExpired:
                 timed_out = True
+            log = log_file.read_text(errors="replace")
         log = log.replace(str(kh), TMP_KNOWN_HOSTS)
         after = kh.read_text()
 

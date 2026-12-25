@@ -20,7 +20,7 @@ EXPECTED = ROOT / "lab" / "expected" / "client-10.6p2" / "01-hybrid-default.json
 # UserKnownHostsFile it was given (to prove writes only reach the temp copy).
 FAKE_SSH = textwrap.dedent(f"""\
     #!{sys.executable}
-    import os, sys, time
+    import os, subprocess, sys, time
     from pathlib import Path
     fx = Path(os.environ["FAKE_FIXTURE"])
     args = sys.argv[1:]
@@ -36,6 +36,8 @@ FAKE_SSH = textwrap.dedent(f"""\
         out = (fx / "ssh-G.txt").read_text().replace("<tmp-known-hosts>", kh)
         sys.stdout.write(out + os.environ.get("FAKE_EXTRA_G", "")); sys.exit(0)
     if args[0] == "-vv":
+        if "FAKE_BACKGROUND" in os.environ:  # inherits stdout and stderr
+            subprocess.Popen(["sleep", os.environ["FAKE_BACKGROUND"]])
         kh = next(a.split("=", 1)[1] for a in args if a.startswith("UserKnownHostsFile="))
         with open(kh, "a") as f:
             f.write("written-by-ssh ssh-ed25519 AAAA\\n")
@@ -64,7 +66,7 @@ class CliTest(unittest.TestCase):
     def tearDown(self):
         for k in self.env:
             os.environ.pop(k, None)
-        for k in ("FAKE_SLEEP", "FAKE_EXTRA_G", "FAKE_G_SLEEP", "FAKE_V_SLEEP"):
+        for k in ("FAKE_SLEEP", "FAKE_EXTRA_G", "FAKE_G_SLEEP", "FAKE_V_SLEEP", "FAKE_BACKGROUND"):
             os.environ.pop(k, None)
         self.tmp.cleanup()
 
@@ -120,6 +122,13 @@ class CliTest(unittest.TestCase):
         rc, r = self.run_cli("--timeout", "3", "--connect-timeout", "1")
         self.assertEqual(r["termination"], {"reason": "timeout", "source": "runner", "ssh_exit": None})
         self.assertEqual(r["kex"]["algorithm"], "mlkem768x25519-sha256")
+
+    def test_background_process_does_not_delay_the_end(self):
+        # A ProxyCommand can leave a process that keeps ssh's stderr open
+        # (lab scenario 21): ssh ended, so this is no timeout.
+        os.environ["FAKE_BACKGROUND"] = "4"
+        rc, r = self.run_cli("--timeout", "3", "--connect-timeout", "1")
+        self.assertEqual(r["termination"], {"reason": "auth_denied", "source": "log"})
 
     def test_proxy_not_measured(self):
         os.environ["FAKE_EXTRA_G"] = "proxyjump jump.example\n"

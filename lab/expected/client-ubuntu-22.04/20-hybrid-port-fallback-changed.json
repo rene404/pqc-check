@@ -57,41 +57,41 @@
   "evidence": {
     "target.connected_ip": [
       {
-        "line": 5,
+        "line": 7,
         "text": "debug1: Connecting to lab-hybrid [172.30.0.10] port 2222."
       },
       {
-        "line": 8,
+        "line": 11,
         "text": "debug1: Connection established."
       }
     ],
     "server.banner": [
       {
-        "line": 24,
+        "line": 28,
         "text": "debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6"
       }
     ],
     "kex.algorithm": [
       {
-        "line": 58,
+        "line": 67,
         "text": "debug1: kex: algorithm: curve25519-sha256"
       }
     ],
     "host_key.algorithm": [
       {
-        "line": 59,
+        "line": 68,
         "text": "debug1: kex: host key algorithm: ssh-ed25519"
       }
     ],
     "host_key.trust": [
       {
-        "line": 72,
+        "line": 91,
         "text": "Host key verification failed."
       }
     ],
     "termination.reason": [
       {
-        "line": 72,
+        "line": 91,
         "text": "Host key verification failed."
       }
     ]

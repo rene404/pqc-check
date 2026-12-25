@@ -7,7 +7,7 @@
   "target": {
     "host": "lab-ed25519-only",
     "port": 22,
-    "connected_ip": "172.30.0.4"
+    "connected_ip": "172.30.0.13"
   },
   "client": {
     "version": "OpenSSH_8.9p1 Ubuntu-3ubuntu0.18",
@@ -57,36 +57,36 @@
   "evidence": {
     "target.connected_ip": [
       {
-        "line": 5,
-        "text": "debug1: Connecting to lab-ed25519-only [172.30.0.4] port 22."
+        "line": 7,
+        "text": "debug1: Connecting to lab-ed25519-only [172.30.0.13] port 22."
       },
       {
-        "line": 8,
+        "line": 11,
         "text": "debug1: Connection established."
       }
     ],
     "server.banner": [
       {
-        "line": 24,
+        "line": 28,
         "text": "debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6"
       }
     ],
     "kex.algorithm": [
       {
-        "line": 56,
+        "line": 63,
         "text": "debug1: kex: algorithm: curve25519-sha256"
       }
     ],
     "host_key.algorithm": [
       {
-        "line": 57,
+        "line": 64,
         "text": "debug1: kex: host key algorithm: (no match)"
       }
     ],
     "termination.reason": [
       {
-        "line": 58,
-        "text": "Unable to negotiate with 172.30.0.4 port 22: no matching host key type found. Their offer: ssh-ed25519"
+        "line": 65,
+        "text": "Unable to negotiate with 172.30.0.13 port 22: no matching host key type found. Their offer: ssh-ed25519"
       }
     ]
   },

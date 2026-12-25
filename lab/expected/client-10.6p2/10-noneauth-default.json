@@ -7,7 +7,7 @@
   "target": {
     "host": "lab-none-auth",
     "port": 22,
-    "connected_ip": "172.30.0.5"
+    "connected_ip": "172.30.0.12"
   },
   "client": {
     "version": "OpenSSH_10.6p2",
@@ -68,45 +68,45 @@
   "evidence": {
     "target.connected_ip": [
       {
-        "line": 25,
-        "text": "debug1: Connecting to lab-none-auth [172.30.0.5] port 22."
+        "line": 28,
+        "text": "debug1: Connecting to lab-none-auth [172.30.0.12] port 22."
       },
       {
-        "line": 28,
+        "line": 32,
         "text": "debug1: Connection established."
       }
     ],
     "server.banner": [
       {
-        "line": 30,
+        "line": 35,
         "text": "debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6"
       }
     ],
     "kex.algorithm": [
       {
-        "line": 64,
+        "line": 78,
         "text": "debug1: kex: algorithm: mlkem768x25519-sha256"
       }
     ],
     "host_key.algorithm": [
       {
-        "line": 65,
+        "line": 79,
         "text": "debug1: kex: host key algorithm: ssh-ed25519"
       }
     ],
     "kex.completed": [
       {
-        "line": 78,
+        "line": 100,
         "text": "debug1: SSH2_MSG_NEWKEYS sent"
       },
       {
-        "line": 82,
+        "line": 106,
         "text": "debug1: SSH2_MSG_NEWKEYS received"
       }
     ],
     "host_key.trust": [
       {
-        "line": 73,
+        "line": 94,
         "text": "debug1: Host 'lab-none-auth' is known and matches the ED25519 host key."
       }
     ]

@@ -142,6 +142,28 @@ EVENT_EVIDENCE = {
 ALL_EVENTS = set(EVENT_EVIDENCE)
 
 
+# `LogVerbose=*` marks every message ssh logs once its configuration is read:
+# "<level>: <file>:<function>():<line> (bin=<argv0>, pid=<pid>): <message>".
+TAG = re.compile(r"((?:debug[123]: )?)[\w.-]+\.c:\w+\(\):\d+ \((?:bin=[^,]*, )?pid=(\d+)\): ")
+
+
+def own_lines(text, where):
+    """The log without tags; lines ssh did not mark after the first marked one
+    are blanked (line numbers stay). The lab servers send no text that looks
+    like a tag, so all tags must have one process id."""
+    out, pids = [], set()
+    for l in text.splitlines():
+        if m := TAG.match(l):
+            pids.add(m[2])
+            l = m[1] + l[m.end():]
+        elif pids:
+            l = ""
+        out.append(l)
+    if len(pids) != 1:
+        sys.exit(f"{where}: expected one process id in the log, found {sorted(pids)}")
+    return out
+
+
 def find(lines, key):
     rx = re.compile(P[key])
     return [{"line": i, "text": l} for i, l in enumerate(lines, 1) if rx.fullmatch(l)]
@@ -171,7 +193,7 @@ def pq(alg, hybrid):
 def build(v, sid, spec):
     spec = {**spec, **spec.get("by_version", {}).get(v, {})}
     run = RUNS / f"client-{v}" / sid
-    lines = (run / "ssh-vv.log").read_text().splitlines()
+    lines = own_lines((run / "ssh-vv.log").read_text(), f"{v}/{sid}")
     G = kv(run / "ssh-G.txt", " ")
     R = kv(run / "run.txt", "=")
     kex = DEFAULT_KEX[v] if spec["kex"] == "DEFAULT" else spec["kex"]

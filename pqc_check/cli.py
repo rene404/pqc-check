@@ -43,7 +43,8 @@ def save_raw(m: Measurement, report: dict, raw_dir: Path) -> None:
         "ssh-V.txt": m.ssh_v,
         "ssh-G.txt": m.ssh_g,
         "ssh-G.stderr": m.ssh_g_stderr,
-        "ssh-vv.log": m.log,
+        # Without the random name ssh was started with (measure._run_ssh()).
+        "ssh-vv.log": m.log.replace(m.run.ssh_name, "ssh") if m.run.ssh_name else m.log,
         "known_hosts.before": entries_for(m.known_hosts_before, names),
         "known_hosts.after": entries_for(m.known_hosts_after, names),
         "report.json": json.dumps(report, indent=2) + "\n",

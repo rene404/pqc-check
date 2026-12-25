@@ -176,7 +176,8 @@ to the format with **Changed values**.
   which marks each of ssh's own messages, and uses only lines with that mark.
   How hard the mark is to forge depends on the client:
   - OpenSSH 10.0 and later: the mark has the name ssh was started with;
-    pqc-check uses a random one per run, which the server does not see.
+    pqc-check uses a random one per run, which the server does not see. Name
+    and process id must both be right.
   - OpenSSH 8.7 to 9.9: only ssh's process id. A server that guesses it can
     forge the whole report. In a container the id is often nearly the same
     for each run, so **do not rely on these clients in a container against a
@@ -184,8 +185,9 @@ to the format with **Changed values**.
     the connection values are `null`; a server can cause that on purpose.
   - Local processes can read both: a server or process on the same machine,
     and a `ProxyCommand`, which ssh starts itself.
-  - An ssh wrapper script must `exec` ssh; otherwise the process id differs
-    and the connection values are `null`.
+  - With `--ssh` pointing to a wrapper script the connection values are
+    `null`: with OpenSSH 10.0 and later always (a script cannot pass the name
+    on), before that unless it starts ssh with `exec`.
 - **`verified` means:** the key matches known_hosts and the server proved that
   it has the private key (ssh went on to `SSH2_MSG_NEWKEYS`). Without the
   proof, trust is `null` with a reason. The version string and the name lists
@@ -223,7 +225,8 @@ to the format with **Changed values**.
 the lines ssh looks up for this target, including an entry without the port
 if ssh found the key that way (other host names and comments on those lines
 removed; wildcards and negations that apply to a looked-up name stay, so a
-line still matches as in your file); everything else is written as ssh printed it.
+line still matches as in your file); everything else is written as ssh printed it, except that the random name
+ssh was started with is replaced by `ssh`.
 
 The files are still **sensitive**: user name, home directory paths, host
 names, IP addresses, host key fingerprints, known_hosts patterns that may

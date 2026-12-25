@@ -122,7 +122,7 @@ class Log:
 
     With `LogVerbose=*` ssh starts every message with a tag. The tag holds
     argv[0] (since 10.0), a random name the runner chose, and ssh's process id
-    (since 8.7). Only lines with the tag of this ssh count, each only from the
+    (since 8.7); both must be right. Only lines with that tag count, each only from the
     source file that logs it (SOURCES).
 
     Lines before the first tag are not evidence: LogVerbose takes effect after
@@ -142,12 +142,14 @@ class Log:
         self.all_messages = [(m["level"] or "") + l[m.end():] if m else l
                              for l, m in zip(raw, tags)]
         name, pid = (run.ssh_name, run.ssh_pid) if run else (None, None)
-        named = name is not None and any(m and m["bin"] == name for m in tags)
         # Tags from before the contact cannot come from the server.
         early = [m for m in tags[:len(_until_contact([(0, l, None) for l in raw]))] if m]
-        if not named and pid is None and early:
+        if pid is None and early:
             pid = int(early[0]["pid"])  # a recorded log
-        own = [m is not None and (m["bin"] == name if named else int(m["pid"]) == pid)
+        # Tags with a name (10.0 and later): then the name must be right too.
+        named = name is not None and (any(m["bin"] for m in early)
+                                      or any(m and m["bin"] == name for m in tags))
+        own = [m is not None and int(m["pid"]) == pid and (not named or m["bin"] == name)
                for m in tags]
         foreign = any(m and not o for m, o in zip(tags, own))
         lines = [(i, msg, m["file"] if m else None)
@@ -204,8 +206,8 @@ NOT_ATTRIBUTABLE = ("proxy in the log: its lines cannot be told apart from "
 # ... and for a log whose lines cannot be told apart from the server's text.
 UNTAGGED = ("the log has no lines marked with ssh's process id (OpenSSH before 8.7?): "
             "they cannot be told apart from text the server sent")
-FOREIGN_TAGS = ("the log has lines marked with another process id, possibly sent by the "
-                "server: ssh's own lines cannot be told apart from them")
+FOREIGN_TAGS = ("the log has lines marked with another process id or program name (sent by "
+                "the server, or ssh is a wrapper): ssh's own lines cannot be told apart")
 UNPROVEN = ("the key matches known_hosts, but the server did not prove that it has the "
             "private key (no SSH2_MSG_NEWKEYS)")
 OTHER_KEX = "a later key exchange in the same connection used another algorithm"

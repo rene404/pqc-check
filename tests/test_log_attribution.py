@@ -275,6 +275,19 @@ class OwnLinesTest(unittest.TestCase):
                     [*s, *b, *l, *a, *k, *h, *w, *n, *forged, *d]):
             self.assertEqual(values(report(log, ssh_name=ID, ssh_pid=PID)), self.WANT)
 
+    def test_known_process_id_without_the_name(self):
+        # 10.0 and later: the name is required, also if ssh was started by a
+        # wrapper that gave it another one.
+        forged = [*START, *BANNER, tag("debug1: Remote: x"), *(tag(l) for l in HANDSHAKE)]
+        r = report([*with_id(START), *forged[len(START):]], ssh_name=ID, ssh_pid=PID)
+        self.assertIsNone(r["kex"]["algorithm"])
+        self.assertIsNone(r["host_key"]["trust"])
+        for log in (forged, sum(ACCEPT_NEW, [])):
+            r = report(log, ssh_name=ID, ssh_pid=PID)
+            self.assertEqual(r["kex"], {"algorithm": None, "pq_class": None, "completed": None})
+        r = report(with_id(sum(ACCEPT_NEW, [])), ssh_name=ID, ssh_pid=PID + 1)
+        self.assertIsNone(r["kex"]["completed"])
+
     def test_process_id_from_the_runner(self):
         # Before 10.0 the tag has no name.
         log = [x.replace("bin=ssh, ", "") for x in sum(ACCEPT_NEW, [])]

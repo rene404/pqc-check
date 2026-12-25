@@ -47,7 +47,8 @@ FAKE_SSH = textwrap.dedent(f"""\
         log = (fx / "ssh-vv.log").read_text().replace("<tmp-known-hosts>", kh)
         # ssh logs its own process id (a wrapper that does not exec: another one).
         pid = os.environ.get("FAKE_PID", os.getpid())
-        sys.stderr.write(re.sub(r"pid=[0-9]+", f"pid={{pid}}", log))
+        # A script does not get argv[0], so tag like 8.7 to 9.9: without it.
+        sys.stderr.write(re.sub(r"(bin=ssh, )?pid=[0-9]+", f"pid={{pid}}", log))
         sys.stderr.flush()
         time.sleep(float(os.environ.get("FAKE_SLEEP", "0")))
         sys.exit(255)
@@ -152,6 +153,25 @@ class CliTest(unittest.TestCase):
         rc, r = self.run_cli()
         self.assertEqual(r["kex"], {"algorithm": None, "pq_class": None, "completed": None})
         self.assertIsNone(r["host_key"]["trust"])
+
+    def test_random_name(self):
+        """argv[0] for `ssh -vv`: new for each run, not in report or raw data."""
+        import dataclasses
+        from pqc_check.measure import _run_ssh, measure
+        log = Path(self.tmp.name) / "log"
+        names = {_run_ssh("/bin/sh", ["-c", "exit 0"], log, 5)[0] for _ in range(2)}
+        self.assertEqual(len(names), 2)
+        m = measure("lab-hybrid", [], "default", ssh=str(self.ssh))
+        self.assertRegex(m.run.ssh_name, r"^[0-9a-f]{16}/ssh$")
+        m = dataclasses.replace(m, log=m.log.replace("(pid=", f"(bin={m.run.ssh_name}, pid="))
+        raw = Path(self.tmp.name) / "raw"
+        raw.mkdir()
+        report = cli.full_report(m, raw)
+        self.assertEqual(report["host_key"]["trust"], "verified")
+        cli.save_raw(m, report, raw)
+        for f in raw.iterdir():
+            self.assertNotIn(m.run.ssh_name.split("/")[0], f.read_text(), f.name)
+        self.assertIn("(bin=ssh, pid=", (raw / "ssh-vv.log").read_text())
 
     def test_control_characters_do_not_reach_the_terminal(self):
         rc, r = self.run_cli()

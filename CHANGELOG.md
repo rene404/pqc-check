@@ -62,6 +62,9 @@
   See README, "Limits". Lab: all raw logs recorded again; the expected
   reports differ in evidence line numbers and in the lab addresses of runs
   recorded before the fixed subnet.
+- **Changed values:** new `host_key.trust` value `revoked` for a key marked
+  `@revoked` in known_hosts. v0.1.1 reported `unknown`, or `null` with
+  `StrictHostKeyChecking=no`. Lab: scenarios 22/23 (84 expected reports).
 - Fix: a process that a `ProxyCommand` leaves running no longer turns a
   finished run into `termination.reason = timeout`.
 - Fix: `client.known_hosts_state` with `HostKeyAlias` on a port other than 22

@@ -110,7 +110,7 @@ Evidence (ssh -vv log line)
 | `kex.algorithm`, `kex.pq_class` | Selected key exchange (`kex: algorithm:` line) and its class: `hybrid_pq`, `classical` or `unknown`. |
 | `kex.completed` | `SSH2_MSG_NEWKEYS` sent **and** received – the keys from this exchange are in use. `null` (shown as *completion unknown*) when the log cannot say, see `client.proxy`. |
 | `host_key.algorithm`, `host_key.pq_class` | Algorithm the server authenticated itself with in **this** connection. |
-| `host_key.trust` | `verified`, `unknown`, `changed` or `not_verified_observe_mode`. Independent of the algorithm class. |
+| `host_key.trust` | `verified`, `unknown`, `changed`, `revoked` or `not_verified_observe_mode`. Independent of the algorithm class. `revoked`: the key is marked `@revoked` in known_hosts; with `StrictHostKeyChecking=no` ssh connects anyway. A key listed in a `RevokedHostKeys` file is rejected by ssh and reported as `unknown`. |
 | `events` | What was observed, in log order, e.g. `none_auth_accepted`. |
 | `termination` | Why the run ended (`auth_denied`, `host_key_rejected`, `connect_failed`, `timeout`, `not_measured`, `unknown`; for `Unable to negotiate`: `no_kex_match`, `no_host_key_match`, `no_cipher_match`, `no_mac_match`, `no_compression_match`, or `negotiation_failed` for a text pqc-check does not know) and whether the log or pqc-check itself saw it. |
 | `evidence` / `missing_evidence` | Log lines (with line numbers, without the source tag, see [Limits](#limits)) behind each value; values a run could not provide are `null` with a reason. |
@@ -221,7 +221,7 @@ want to publish before attaching them to a public issue. Automatic redaction
 ## Lab and tests
 
 `lab/` contains a Docker lab with pinned, checksum-verified OpenSSH builds
-and pinned Ubuntu client images, 15 scenarios, the raw logs per client version and the approved expected
+and pinned Ubuntu client images, 23 scenarios, the raw logs per client version and the approved expected
 reports that serve as test fixtures. See [lab/README.md](lab/README.md).
 
 ```bash

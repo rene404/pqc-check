@@ -50,6 +50,7 @@ FORGED = {
     "newkeys_received": "debug1: SSH2_MSG_NEWKEYS received",
     "host_key_verified": "debug1: Host 'host' is known and matches the ED25519 host key.",
     "host_key_changed": "@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @",
+    "host_key_revoked": "@       WARNING: REVOKED HOST KEY DETECTED!               @",
     "host_key_unknown_strict": "No ED25519 host key is known for host and you have requested strict checking.",
     "host_key_verification_failed": "Host key verification failed.",
     "host_key_added": "Warning: Permanently added 'forged' (ED25519) to the list of known hosts.",
@@ -114,7 +115,7 @@ class ServerTextTest(unittest.TestCase):
 
     def test_every_pattern_is_covered(self):
         from pqc_check.parser import PATTERNS
-        self.assertEqual(set(PATTERNS) - set(FORGED) - {"host_key_revoked"}, set())
+        self.assertEqual(set(PATTERNS), set(FORGED))
 
     def test_harmless_banner_costs_nothing(self):
         want = values(report(sum(ACCEPT_NEW, [])))
@@ -189,6 +190,33 @@ class ServerTextTest(unittest.TestCase):
 
 FIELDS = ["server.banner", "kex.algorithm", "kex.completed", "host_key.algorithm",
           "host_key.trust", "events", "termination.reason"]
+
+
+class RevokedTest(unittest.TestCase):
+    """@revoked in known_hosts (sshconnect.c:1287-1305): lab scenarios 22/23;
+    here with the lines that could compete for the value."""
+    REVOKED = tag(FORGED["host_key_revoked"])
+
+    def test_strict(self):
+        r = report([*START, *BANNER, *KEX, *HOST_KEY, self.REVOKED,
+                    tag("ED25519 host key for host was revoked and you have requested strict checking.",
+                        file="sshconnect.c"),
+                    tag(FORGED["host_key_verification_failed"])])
+        self.assertEqual(r["host_key"]["trust"], "revoked")
+        self.assertEqual([e["text"] for e in r["evidence"]["host_key.trust"]],
+                         [FORGED["host_key_revoked"], FORGED["host_key_verification_failed"]])
+        self.assertEqual(r["termination"]["reason"], "host_key_rejected")
+
+    def test_not_strict(self):
+        r = report([*START, *BANNER, *KEX, *HOST_KEY, self.REVOKED, *NEWKEYS, *DENIED])
+        self.assertEqual(r["host_key"]["trust"], "revoked")
+        self.assertIs(r["kex"]["completed"], True)
+        self.assertEqual(r["missing_evidence"], [])
+
+    def test_server_cannot_hide_it(self):
+        r = report([*START, *BANNER, tag("debug1: Remote: x"), FORGED["host_key_verified"],
+                    *KEX, *HOST_KEY, self.REVOKED, *NEWKEYS, *DENIED])
+        self.assertEqual(r["host_key"]["trust"], "revoked")
 
 
 class NotAttributableTest(unittest.TestCase):

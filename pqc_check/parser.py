@@ -34,6 +34,9 @@ PATTERNS = {
     "newkeys_received": r"debug1: SSH2_MSG_NEWKEYS received",
     "host_key_verified": r"debug1: Host '.*' is known and matches the .* host (key|certificate)\.",
     "host_key_changed": r"@\s+WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!\s+@",
+    # @revoked in known_hosts; not the RevokedHostKeys option, which logs
+    # "Host key ... revoked by file ..." (sshconnect.c:1553).
+    "host_key_revoked": r"@\s+WARNING: REVOKED HOST KEY DETECTED!\s+@",
     "host_key_unknown_strict": r"No .* host key is known for .* and you have requested strict checking\.",
     "host_key_verification_failed": r"Host key verification failed\.",
     "host_key_added": r"Warning: Permanently added .* to the list of known hosts\.",
@@ -59,7 +62,8 @@ _RX = {name: re.compile(p) for name, p in PATTERNS.items()}
 # The source file that logs each line, the same in 8.9p1 and 10.6p2.
 SOURCES = {
     **dict.fromkeys(("connecting", "established", "kh_without_port", "server_host_key",
-                     "host_key_verified", "host_key_changed", "host_key_unknown_strict",
+                     "host_key_verified", "host_key_changed", "host_key_revoked",
+                     "host_key_unknown_strict",
                      "host_key_added", "pq_warning", "proxy_command", "proxy_dialer"),
                     {"sshconnect.c"}),
     **dict.fromkeys(("banner", "kex", "host_key_alg", "newkeys_sent", "newkeys_received",
@@ -378,6 +382,10 @@ def _trust(run, lg, add, missing):
         # All trust sources isolated; any key is accepted into a fresh temp file.
         add("host_key.trust", lg.all("host_key_added"))
         return "not_verified_observe_mode"
+    if hit := lg.first("host_key_revoked"):
+        # With StrictHostKeyChecking=no ssh goes on (sshconnect.c:1299-1305).
+        add("host_key.trust", [hit] + lg.all("host_key_verification_failed"))
+        return "revoked"
     if hit := lg.first("host_key_verified"):
         add("host_key.trust", [hit])
         return "verified"

@@ -69,7 +69,7 @@ identityfile ~/.ssh/id_dsa
 canonicaldomains none
 globalknownhostsfile /etc/ssh/ssh_known_hosts /etc/ssh/ssh_known_hosts2
 userknownhostsfile <tmp-known-hosts>
-logverbose none
+logverbose *
 permitremoteopen any
 addkeystoagent false
 forwardagent no

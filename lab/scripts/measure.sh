@@ -53,6 +53,7 @@ MEASURE_OPTS=(
   -o IdentityAgent=none
   -o PermitLocalCommand=no
   -o UpdateHostKeys=no
+  -o "LogVerbose=*"
   -o ConnectTimeout=$CONNECT_TIMEOUT
   -o UserKnownHostsFile="$KH"
 )

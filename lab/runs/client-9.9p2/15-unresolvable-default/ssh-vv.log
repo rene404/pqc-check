@@ -1,7 +1,8 @@
 command-line line 0: Unsupported option "gssapiauthentication"
-OpenSSH_9.9p2, OpenSSL 3.5.9 29 Sep 2026
+OpenSSH_9.9p2, OpenSSL 3.5.10 1 Dec 2026
 debug1: Reading configuration data /lab/profiles/default/ssh_config
 debug1: /lab/profiles/default/ssh_config line 2: Applying options for *
-debug1: Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
-debug2: resolving "unresolvable.invalid" port 22
-ssh: Could not resolve hostname unresolvable.invalid: Temporary failure in name resolution
+debug1: ssh.c:main():1580 (pid=474): Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
+debug2: ssh.c:main():1608 (pid=474): resolving "unresolvable.invalid" port 22
+debug3: ssh.c:resolve_host():265 (pid=474): lookup unresolvable.invalid:22
+ssh.c:resolve_host():277 (pid=474): ssh: Could not resolve hostname unresolvable.invalid: Temporary failure in name resolution

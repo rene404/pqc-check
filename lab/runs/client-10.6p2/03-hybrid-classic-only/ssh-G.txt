@@ -68,7 +68,7 @@ canonicaldomains none
 globalknownhostsfile /etc/ssh/ssh_known_hosts /etc/ssh/ssh_known_hosts2
 userknownhostsfile <tmp-known-hosts>
 revokedhostkeys none
-logverbose none
+logverbose *
 channeltimeout none
 permitremoteopen any
 addkeystoagent false

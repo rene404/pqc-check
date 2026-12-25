@@ -1,7 +1,7 @@
-client_image=sha256:bbed9b35fc98365d489b1f36b8e683f66910339bbd2fb305988b6e90ac4b31ac
+client_image=sha256:a8597e155126822008f874a68c914b51319654ab93dd25d63647a6e150ef6d0b
 client_openssh=9.9p2 sha256=91aadb603e08cc285eddf965e1199d02585fa94d994d6cae5b41e1721e215673
-server_image=sha256:6a0b238d79676649a89935281ee3ae041462c6940cbb0ea55ef2ddb8044dba61
+server_image=sha256:ec9d13d5d3b2ed77940f3233b20342e27dd5b3ea3a2b8b00c0d9f9ae3937cb17
 server_openssh=10.6p2
 base_image=debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
-client_ssh_version=OpenSSH_9.9p2, OpenSSL 3.5.9 29 Sep 2026
+client_ssh_version=OpenSSH_9.9p2, OpenSSL 3.5.10 1 Dec 2026
 docker=29.9.3

@@ -1,111 +1,149 @@
 command-line line 0: Unsupported option "gssapiauthentication"
-OpenSSH_9.9p2, OpenSSL 3.5.9 29 Sep 2026
+OpenSSH_9.9p2, OpenSSL 3.5.10 1 Dec 2026
 debug1: Reading configuration data /lab/profiles/default/ssh_config
 debug1: /lab/profiles/default/ssh_config line 2: Applying options for *
-debug1: Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
-debug2: resolving "lab-none-auth" port 22
-debug1: Connecting to lab-none-auth [172.30.0.4] port 22.
-debug2: fd 3 setting O_NONBLOCK
-debug1: fd 3 clearing O_NONBLOCK
-debug1: Connection established.
-debug1: identity file /root/.ssh/id_rsa type -1
-debug1: identity file /root/.ssh/id_rsa-cert type -1
-debug1: identity file /root/.ssh/id_ecdsa type -1
-debug1: identity file /root/.ssh/id_ecdsa-cert type -1
-debug1: identity file /root/.ssh/id_ecdsa_sk type -1
-debug1: identity file /root/.ssh/id_ecdsa_sk-cert type -1
-debug1: identity file /root/.ssh/id_ed25519 type -1
-debug1: identity file /root/.ssh/id_ed25519-cert type -1
-debug1: identity file /root/.ssh/id_ed25519_sk type -1
-debug1: identity file /root/.ssh/id_ed25519_sk-cert type -1
-debug1: identity file /root/.ssh/id_xmss type -1
-debug1: identity file /root/.ssh/id_xmss-cert type -1
-debug1: Local version string SSH-2.0-OpenSSH_9.9
-debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6
-debug1: compat_banner: match: OpenSSH_10.6 pat OpenSSH* compat 0x04000000
-debug2: fd 3 setting O_NONBLOCK
-debug1: Authenticating to lab-none-auth:22 as 'labuser'
-debug1: <tmp-known-hosts>:12: parse error in hostkeys file
-debug1: load_hostkeys: fopen /etc/ssh/ssh_known_hosts: No such file or directory
-debug1: load_hostkeys: fopen /etc/ssh/ssh_known_hosts2: No such file or directory
-debug1: SSH2_MSG_KEXINIT sent
-debug1: SSH2_MSG_KEXINIT received
-debug2: local client KEXINIT proposal
-debug2: KEX algorithms: sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,mlkem768x25519-sha256,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256,ext-info-c,kex-strict-c-v00@openssh.com
-debug2: host key algorithms: ssh-ed25519-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256
-debug2: ciphers ctos: chacha20-poly1305@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr,aes128-gcm@openssh.com,aes256-gcm@openssh.com
-debug2: ciphers stoc: chacha20-poly1305@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr,aes128-gcm@openssh.com,aes256-gcm@openssh.com
-debug2: MACs ctos: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
-debug2: MACs stoc: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
-debug2: compression ctos: none,zlib@openssh.com
-debug2: compression stoc: none,zlib@openssh.com
-debug2: languages ctos: 
-debug2: languages stoc: 
-debug2: first_kex_follows 0 
-debug2: reserved 0 
-debug2: peer server KEXINIT proposal
-debug2: KEX algorithms: mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,ext-info-s,kex-strict-s-v00@openssh.com
-debug2: host key algorithms: ssh-ed25519,ecdsa-sha2-nistp256,rsa-sha2-512,rsa-sha2-256,ssh-mldsa44-ed25519
-debug2: ciphers ctos: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
-debug2: ciphers stoc: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
-debug2: MACs ctos: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
-debug2: MACs stoc: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
-debug2: compression ctos: none,zlib@openssh.com
-debug2: compression stoc: none,zlib@openssh.com
-debug2: languages ctos: 
-debug2: languages stoc: 
-debug2: first_kex_follows 0 
-debug2: reserved 0 
-debug1: kex: algorithm: sntrup761x25519-sha512
-debug1: kex: host key algorithm: ssh-ed25519
-debug1: kex: server->client cipher: chacha20-poly1305@openssh.com MAC: <implicit> compression: none
-debug1: kex: client->server cipher: chacha20-poly1305@openssh.com MAC: <implicit> compression: none
-debug1: expecting SSH2_MSG_KEX_ECDH_REPLY
-debug1: SSH2_MSG_KEX_ECDH_REPLY received
-debug1: Server host key: ssh-ed25519 SHA256:3y10dwG5odlXf4e7V0DIDTlklN4aSPzewfqF1Gh8T7M
-debug1: <tmp-known-hosts>:12: parse error in hostkeys file
-debug1: load_hostkeys: fopen /etc/ssh/ssh_known_hosts: No such file or directory
-debug1: load_hostkeys: fopen /etc/ssh/ssh_known_hosts2: No such file or directory
-debug1: Host 'lab-none-auth' is known and matches the ED25519 host key.
-debug1: Found key in <tmp-known-hosts>:9
-debug1: ssh_packet_send2_wrapped: resetting send seqnr 3
-debug2: ssh_set_newkeys: mode 1
-debug1: rekey out after 134217728 blocks
-debug1: SSH2_MSG_NEWKEYS sent
-debug1: Sending SSH2_MSG_EXT_INFO
-debug1: expecting SSH2_MSG_NEWKEYS
-debug1: ssh_packet_read_poll2: resetting read seqnr 3
-debug1: SSH2_MSG_NEWKEYS received
-debug2: ssh_set_newkeys: mode 0
-debug1: rekey in after 134217728 blocks
-debug2: KEX algorithms: sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,mlkem768x25519-sha256,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256,ext-info-c,kex-strict-c-v00@openssh.com
-debug2: host key algorithms: ssh-ed25519-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256
-debug2: ciphers ctos: chacha20-poly1305@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr,aes128-gcm@openssh.com,aes256-gcm@openssh.com
-debug2: ciphers stoc: chacha20-poly1305@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr,aes128-gcm@openssh.com,aes256-gcm@openssh.com
-debug2: MACs ctos: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
-debug2: MACs stoc: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
-debug2: compression ctos: none,zlib@openssh.com
-debug2: compression stoc: none,zlib@openssh.com
-debug2: languages ctos: 
-debug2: languages stoc: 
-debug2: first_kex_follows 0 
-debug2: reserved 0 
-debug1: SSH2_MSG_EXT_INFO received
-debug1: kex_ext_info_client_parse: server-sig-algs=<ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256,ssh-mldsa44-ed25519,webauthn-sk-ecdsa-sha2-nistp256@openssh.com>
-debug1: kex_ext_info_check_ver: publickey-hostbound@openssh.com=<0>
-debug1: kex_ext_info_check_ver: ping@openssh.com=<0>
-debug1: kex_ext_info_client_parse: agent-forward (unrecognised)
-debug2: service_accept: ssh-userauth
-debug1: SSH2_MSG_SERVICE_ACCEPT received
-debug1: SSH2_MSG_EXT_INFO received
-debug1: kex_ext_info_client_parse: server-sig-algs=<ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256,ssh-mldsa44-ed25519,webauthn-sk-ecdsa-sha2-nistp256@openssh.com>
-Authenticated to lab-none-auth ([172.30.0.4]:22) using "none".
-debug2: fd 3 setting TCP_NODELAY
-debug1: Requesting no-more-sessions@openssh.com
-debug1: Entering interactive session.
-debug1: pledge: network
-debug1: pledge: fork
-debug1: client_input_global_request: rtype hostkeys-00@openssh.com want_reply 0
-Transferred: sent 3012, received 4940 bytes, in 9.8 seconds
-Bytes per second: sent 306.8, received 503.2
-debug1: Exit status 0
+debug1: ssh.c:main():1580 (pid=372): Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
+debug2: ssh.c:main():1608 (pid=372): resolving "lab-none-auth" port 22
+debug3: ssh.c:resolve_host():265 (pid=372): lookup lab-none-auth:22
+debug3: channels.c:channel_clear_timeouts():336 (pid=372): clearing
+debug3: sshconnect.c:ssh_connect_direct():457 (pid=372): entering
+debug1: sshconnect.c:ssh_connect_direct():493 (pid=372): Connecting to lab-none-auth [172.30.0.12] port 22.
+debug3: misc.c:set_sock_tos():306 (pid=372): set socket 3 IP_TOS 0x48
+debug2: misc.c:set_nonblock():146 (pid=372): fd 3 setting O_NONBLOCK
+debug1: misc.c:unset_nonblock():170 (pid=372): fd 3 clearing O_NONBLOCK
+debug1: sshconnect.c:ssh_connect_direct():530 (pid=372): Connection established.
+debug3: ssh.c:main():1646 (pid=372): timeout: 5000 ms remain after connect
+debug1: ssh.c:load_public_identity_files():2374 (pid=372): identity file /root/.ssh/id_rsa type -1
+debug1: ssh.c:load_public_identity_files():2393 (pid=372): identity file /root/.ssh/id_rsa-cert type -1
+debug1: ssh.c:load_public_identity_files():2374 (pid=372): identity file /root/.ssh/id_ecdsa type -1
+debug1: ssh.c:load_public_identity_files():2393 (pid=372): identity file /root/.ssh/id_ecdsa-cert type -1
+debug1: ssh.c:load_public_identity_files():2374 (pid=372): identity file /root/.ssh/id_ecdsa_sk type -1
+debug1: ssh.c:load_public_identity_files():2393 (pid=372): identity file /root/.ssh/id_ecdsa_sk-cert type -1
+debug1: ssh.c:load_public_identity_files():2374 (pid=372): identity file /root/.ssh/id_ed25519 type -1
+debug1: ssh.c:load_public_identity_files():2393 (pid=372): identity file /root/.ssh/id_ed25519-cert type -1
+debug1: ssh.c:load_public_identity_files():2374 (pid=372): identity file /root/.ssh/id_ed25519_sk type -1
+debug1: ssh.c:load_public_identity_files():2393 (pid=372): identity file /root/.ssh/id_ed25519_sk-cert type -1
+debug1: ssh.c:load_public_identity_files():2374 (pid=372): identity file /root/.ssh/id_xmss type -1
+debug1: ssh.c:load_public_identity_files():2393 (pid=372): identity file /root/.ssh/id_xmss-cert type -1
+debug1: kex.c:kex_exchange_identification():1281 (pid=372): Local version string SSH-2.0-OpenSSH_9.9
+debug1: kex.c:kex_exchange_identification():1390 (pid=372): Remote protocol version 2.0, remote software version OpenSSH_10.6
+debug1: compat.c:compat_banner():131 (pid=372): match: OpenSSH_10.6 pat OpenSSH* compat 0x04000000
+debug2: misc.c:set_nonblock():146 (pid=372): fd 3 setting O_NONBLOCK
+debug1: sshconnect.c:ssh_login():1615 (pid=372): Authenticating to lab-none-auth:22 as 'labuser'
+debug3: hostfile.c:record_hostkey():244 (pid=372): found key type ED25519 in file <tmp-known-hosts>:9
+debug3: hostfile.c:record_hostkey():244 (pid=372): found key type ECDSA in file <tmp-known-hosts>:10
+debug3: hostfile.c:record_hostkey():244 (pid=372): found key type RSA in file <tmp-known-hosts>:11
+debug1: hostfile.c:record_hostkey():239 (pid=372): <tmp-known-hosts>:12: parse error in hostkeys file
+debug3: hostfile.c:load_hostkeys_file():282 (pid=372): loaded 3 keys from lab-none-auth
+debug1: hostfile.c:load_hostkeys():292 (pid=372): fopen /etc/ssh/ssh_known_hosts: No such file or directory
+debug1: hostfile.c:load_hostkeys():292 (pid=372): fopen /etc/ssh/ssh_known_hosts2: No such file or directory
+debug3: sshconnect2.c:order_hostkeyalgs():154 (pid=372): have matching best-preference key type ssh-ed25519-cert-v01@openssh.com, using HostkeyAlgorithms verbatim
+debug3: packet.c:ssh_packet_send2_wrapped():1188 (pid=372): send packet: type 20
+debug1: kex.c:kex_send_kexinit():604 (pid=372): SSH2_MSG_KEXINIT sent
+debug3: packet.c:ssh_packet_read_poll2():1762 (pid=372): receive packet: type 20
+debug1: kex.c:kex_input_kexinit():618 (pid=372): SSH2_MSG_KEXINIT received
+debug2: kex.c:kex_choose_conf():936 (pid=372): local client KEXINIT proposal
+debug2: kex.c:kex_buf2prop():202 (pid=372): KEX algorithms: sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,mlkem768x25519-sha256,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256,ext-info-c,kex-strict-c-v00@openssh.com
+debug2: kex.c:kex_buf2prop():202 (pid=372): host key algorithms: ssh-ed25519-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256
+debug2: kex.c:kex_buf2prop():202 (pid=372): ciphers ctos: chacha20-poly1305@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr,aes128-gcm@openssh.com,aes256-gcm@openssh.com
+debug2: kex.c:kex_buf2prop():202 (pid=372): ciphers stoc: chacha20-poly1305@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr,aes128-gcm@openssh.com,aes256-gcm@openssh.com
+debug2: kex.c:kex_buf2prop():202 (pid=372): MACs ctos: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
+debug2: kex.c:kex_buf2prop():202 (pid=372): MACs stoc: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
+debug2: kex.c:kex_buf2prop():202 (pid=372): compression ctos: none,zlib@openssh.com
+debug2: kex.c:kex_buf2prop():202 (pid=372): compression stoc: none,zlib@openssh.com
+debug2: kex.c:kex_buf2prop():202 (pid=372): languages ctos: 
+debug2: kex.c:kex_buf2prop():202 (pid=372): languages stoc: 
+debug2: kex.c:kex_buf2prop():212 (pid=372): first_kex_follows 0 
+debug2: kex.c:kex_buf2prop():213 (pid=372): reserved 0 
+debug2: kex.c:kex_choose_conf():939 (pid=372): peer server KEXINIT proposal
+debug2: kex.c:kex_buf2prop():202 (pid=372): KEX algorithms: mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,ext-info-s,kex-strict-s-v00@openssh.com
+debug2: kex.c:kex_buf2prop():202 (pid=372): host key algorithms: ssh-ed25519,ecdsa-sha2-nistp256,rsa-sha2-512,rsa-sha2-256,ssh-mldsa44-ed25519
+debug2: kex.c:kex_buf2prop():202 (pid=372): ciphers ctos: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
+debug2: kex.c:kex_buf2prop():202 (pid=372): ciphers stoc: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr
+debug2: kex.c:kex_buf2prop():202 (pid=372): MACs ctos: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
+debug2: kex.c:kex_buf2prop():202 (pid=372): MACs stoc: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
+debug2: kex.c:kex_buf2prop():202 (pid=372): compression ctos: none,zlib@openssh.com
+debug2: kex.c:kex_buf2prop():202 (pid=372): compression stoc: none,zlib@openssh.com
+debug2: kex.c:kex_buf2prop():202 (pid=372): languages ctos: 
+debug2: kex.c:kex_buf2prop():202 (pid=372): languages stoc: 
+debug2: kex.c:kex_buf2prop():212 (pid=372): first_kex_follows 0 
+debug2: kex.c:kex_buf2prop():213 (pid=372): reserved 0 
+debug3: kex.c:kex_choose_conf():963 (pid=372): will use strict KEX ordering
+debug1: kex.c:choose_kex():863 (pid=372): kex: algorithm: sntrup761x25519-sha512
+debug1: kex.c:choose_hostkeyalg():882 (pid=372): kex: host key algorithm: ssh-ed25519
+debug1: kex.c:kex_choose_conf():1026 (pid=372): kex: server->client cipher: chacha20-poly1305@openssh.com MAC: <implicit> compression: none
+debug1: kex.c:kex_choose_conf():1026 (pid=372): kex: client->server cipher: chacha20-poly1305@openssh.com MAC: <implicit> compression: none
+debug3: packet.c:ssh_packet_send2_wrapped():1188 (pid=372): send packet: type 30
+debug1: kexgen.c:kex_gen_client():136 (pid=372): expecting SSH2_MSG_KEX_ECDH_REPLY
+debug3: packet.c:ssh_packet_read_poll2():1762 (pid=372): receive packet: type 31
+debug1: kexgen.c:input_kex_gen_reply():154 (pid=372): SSH2_MSG_KEX_ECDH_REPLY received
+debug1: sshconnect.c:verify_host_key():1507 (pid=372): Server host key: ssh-ed25519 SHA256:3y10dwG5odlXf4e7V0DIDTlklN4aSPzewfqF1Gh8T7M
+debug3: hostfile.c:record_hostkey():244 (pid=372): found key type ED25519 in file <tmp-known-hosts>:9
+debug3: hostfile.c:record_hostkey():244 (pid=372): found key type ECDSA in file <tmp-known-hosts>:10
+debug3: hostfile.c:record_hostkey():244 (pid=372): found key type RSA in file <tmp-known-hosts>:11
+debug1: hostfile.c:record_hostkey():239 (pid=372): <tmp-known-hosts>:12: parse error in hostkeys file
+debug3: hostfile.c:load_hostkeys_file():282 (pid=372): loaded 3 keys from lab-none-auth
+debug1: hostfile.c:load_hostkeys():292 (pid=372): fopen /etc/ssh/ssh_known_hosts: No such file or directory
+debug1: hostfile.c:load_hostkeys():292 (pid=372): fopen /etc/ssh/ssh_known_hosts2: No such file or directory
+debug1: sshconnect.c:check_host_key():1088 (pid=372): Host 'lab-none-auth' is known and matches the ED25519 host key.
+debug1: sshconnect.c:check_host_key():1090 (pid=372): Found key in <tmp-known-hosts>:9
+debug3: packet.c:ssh_packet_send2_wrapped():1188 (pid=372): send packet: type 21
+debug1: packet.c:ssh_packet_send2_wrapped():1316 (pid=372): resetting send seqnr 3
+debug2: packet.c:ssh_set_newkeys():966 (pid=372): mode 1
+debug1: packet.c:ssh_set_newkeys():1043 (pid=372): rekey out after 134217728 blocks
+debug1: kex.c:kex_send_newkeys():401 (pid=372): SSH2_MSG_NEWKEYS sent
+debug1: kex.c:kex_maybe_send_ext_info():357 (pid=372): Sending SSH2_MSG_EXT_INFO
+debug3: packet.c:ssh_packet_send2_wrapped():1188 (pid=372): send packet: type 7
+debug1: kex.c:kex_send_newkeys():405 (pid=372): expecting SSH2_MSG_NEWKEYS
+debug3: packet.c:ssh_packet_read_poll2():1762 (pid=372): receive packet: type 21
+debug1: packet.c:ssh_packet_read_poll2():1785 (pid=372): resetting read seqnr 3
+debug1: kex.c:kex_input_newkeys():530 (pid=372): SSH2_MSG_NEWKEYS received
+debug2: packet.c:ssh_set_newkeys():966 (pid=372): mode 0
+debug1: packet.c:ssh_set_newkeys():1043 (pid=372): rekey in after 134217728 blocks
+debug2: kex.c:kex_buf2prop():202 (pid=372): KEX algorithms: sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,mlkem768x25519-sha256,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256,ext-info-c,kex-strict-c-v00@openssh.com
+debug2: kex.c:kex_buf2prop():202 (pid=372): host key algorithms: ssh-ed25519-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256
+debug2: kex.c:kex_buf2prop():202 (pid=372): ciphers ctos: chacha20-poly1305@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr,aes128-gcm@openssh.com,aes256-gcm@openssh.com
+debug2: kex.c:kex_buf2prop():202 (pid=372): ciphers stoc: chacha20-poly1305@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr,aes128-gcm@openssh.com,aes256-gcm@openssh.com
+debug2: kex.c:kex_buf2prop():202 (pid=372): MACs ctos: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
+debug2: kex.c:kex_buf2prop():202 (pid=372): MACs stoc: umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
+debug2: kex.c:kex_buf2prop():202 (pid=372): compression ctos: none,zlib@openssh.com
+debug2: kex.c:kex_buf2prop():202 (pid=372): compression stoc: none,zlib@openssh.com
+debug2: kex.c:kex_buf2prop():202 (pid=372): languages ctos: 
+debug2: kex.c:kex_buf2prop():202 (pid=372): languages stoc: 
+debug2: kex.c:kex_buf2prop():212 (pid=372): first_kex_follows 0 
+debug2: kex.c:kex_buf2prop():213 (pid=372): reserved 0 
+debug3: packet.c:ssh_packet_send2_wrapped():1188 (pid=372): send packet: type 5
+debug3: packet.c:ssh_packet_read_poll2():1762 (pid=372): receive packet: type 7
+debug1: kex.c:kex_input_ext_info():487 (pid=372): SSH2_MSG_EXT_INFO received
+debug3: kex.c:kex_input_ext_info():507 (pid=372): extension server-sig-algs
+debug1: kex.c:kex_ext_info_client_parse():439 (pid=372): server-sig-algs=<ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256,ssh-mldsa44-ed25519,webauthn-sk-ecdsa-sha2-nistp256@openssh.com>
+debug3: kex.c:kex_input_ext_info():507 (pid=372): extension publickey-hostbound@openssh.com
+debug1: kex.c:kex_ext_info_check_ver():418 (pid=372): publickey-hostbound@openssh.com=<0>
+debug3: kex.c:kex_input_ext_info():507 (pid=372): extension ping@openssh.com
+debug1: kex.c:kex_ext_info_check_ver():418 (pid=372): ping@openssh.com=<0>
+debug3: kex.c:kex_input_ext_info():507 (pid=372): extension agent-forward
+debug1: kex.c:kex_ext_info_client_parse():455 (pid=372): agent-forward (unrecognised)
+debug3: packet.c:ssh_packet_read_poll2():1762 (pid=372): receive packet: type 6
+debug2: sshconnect2.c:input_userauth_service_accept():500 (pid=372): service_accept: ssh-userauth
+debug1: sshconnect2.c:input_userauth_service_accept():507 (pid=372): SSH2_MSG_SERVICE_ACCEPT received
+debug3: packet.c:ssh_packet_send2_wrapped():1188 (pid=372): send packet: type 50
+debug3: packet.c:ssh_packet_read_poll2():1762 (pid=372): receive packet: type 7
+debug1: kex.c:kex_input_ext_info():487 (pid=372): SSH2_MSG_EXT_INFO received
+debug3: kex.c:kex_input_ext_info():507 (pid=372): extension server-sig-algs
+debug1: kex.c:kex_ext_info_client_parse():439 (pid=372): server-sig-algs=<ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256,ssh-mldsa44-ed25519,webauthn-sk-ecdsa-sha2-nistp256@openssh.com>
+debug3: packet.c:ssh_packet_read_poll2():1762 (pid=372): receive packet: type 52
+sshconnect2.c:ssh_userauth2():481 (pid=372): Authenticated to lab-none-auth ([172.30.0.12]:22) using "none".
+debug2: misc.c:set_nodelay():205 (pid=372): fd 3 setting TCP_NODELAY
+debug3: misc.c:set_sock_tos():306 (pid=372): set socket 3 IP_TOS 0x48
+debug1: ssh.c:ssh_session2():2272 (pid=372): Requesting no-more-sessions@openssh.com
+debug3: packet.c:ssh_packet_send2_wrapped():1188 (pid=372): send packet: type 80
+debug1: clientloop.c:client_loop():1454 (pid=372): Entering interactive session.
+debug1: clientloop.c:client_loop():1483 (pid=372): pledge: network
+debug3: clientloop.c:client_repledge():937 (pid=372): enter
+debug1: clientloop.c:client_repledge():970 (pid=372): pledge: fork
+debug3: packet.c:ssh_packet_read_poll2():1762 (pid=372): receive packet: type 80
+debug1: clientloop.c:client_input_global_request():2648 (pid=372): client_input_global_request: rtype hostkeys-00@openssh.com want_reply 0
+debug3: packet.c:ssh_packet_send2_wrapped():1188 (pid=372): send packet: type 1
+clientloop.c:client_loop():1674 (pid=372): Transferred: sent 3012, received 4940 bytes, in 9.9 seconds
+clientloop.c:client_loop():1677 (pid=372): Bytes per second: sent 303.9, received 498.5
+debug1: clientloop.c:client_loop():1680 (pid=372): Exit status 0

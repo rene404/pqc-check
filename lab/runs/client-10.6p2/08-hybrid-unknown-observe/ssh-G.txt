@@ -68,7 +68,7 @@ canonicaldomains none
 globalknownhostsfile /dev/null
 userknownhostsfile <tmp-known-hosts>
 revokedhostkeys none
-logverbose none
+logverbose *
 channeltimeout none
 permitremoteopen any
 addkeystoagent false

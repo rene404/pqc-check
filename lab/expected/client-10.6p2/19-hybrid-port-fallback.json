@@ -66,57 +66,57 @@
   "evidence": {
     "target.connected_ip": [
       {
-        "line": 25,
+        "line": 28,
         "text": "debug1: Connecting to lab-hybrid [172.30.0.10] port 2222."
       },
       {
-        "line": 28,
+        "line": 32,
         "text": "debug1: Connection established."
       }
     ],
     "server.banner": [
       {
-        "line": 30,
+        "line": 35,
         "text": "debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6"
       }
     ],
     "kex.algorithm": [
       {
-        "line": 64,
+        "line": 74,
         "text": "debug1: kex: algorithm: mlkem768x25519-sha256"
       }
     ],
     "host_key.algorithm": [
       {
-        "line": 65,
+        "line": 75,
         "text": "debug1: kex: host key algorithm: ssh-ed25519"
       }
     ],
     "kex.completed": [
       {
-        "line": 82,
+        "line": 102,
         "text": "debug1: SSH2_MSG_NEWKEYS sent"
       },
       {
-        "line": 86,
+        "line": 108,
         "text": "debug1: SSH2_MSG_NEWKEYS received"
       }
     ],
     "host_key.trust": [
       {
-        "line": 76,
+        "line": 95,
         "text": "debug1: Host 'lab-hybrid' is known and matches the ED25519 host key."
       }
     ],
     "termination.reason": [
       {
-        "line": 112,
+        "line": 147,
         "text": "labuser@lab-hybrid: Permission denied (publickey)."
       }
     ],
     "client.known_hosts_state": [
       {
-        "line": 78,
+        "line": 97,
         "text": "debug1: found matching key w/out port"
       }
     ]

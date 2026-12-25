@@ -7,7 +7,7 @@
   "target": {
     "host": "lab-hybrid",
     "port": 22,
-    "connected_ip": "172.30.0.4"
+    "connected_ip": "172.30.0.10"
   },
   "client": {
     "version": "OpenSSH_8.9p1 Ubuntu-3ubuntu0.18",
@@ -59,51 +59,51 @@
   "evidence": {
     "target.connected_ip": [
       {
-        "line": 5,
-        "text": "debug1: Connecting to lab-hybrid [172.30.0.4] port 22."
+        "line": 7,
+        "text": "debug1: Connecting to lab-hybrid [172.30.0.10] port 22."
       },
       {
-        "line": 8,
+        "line": 11,
         "text": "debug1: Connection established."
       }
     ],
     "server.banner": [
       {
-        "line": 24,
+        "line": 28,
         "text": "debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6"
       }
     ],
     "kex.algorithm": [
       {
-        "line": 56,
+        "line": 64,
         "text": "debug1: kex: algorithm: curve25519-sha256"
       }
     ],
     "host_key.algorithm": [
       {
-        "line": 57,
+        "line": 65,
         "text": "debug1: kex: host key algorithm: ssh-ed25519"
       }
     ],
     "kex.completed": [
       {
-        "line": 67,
+        "line": 78,
         "text": "debug1: SSH2_MSG_NEWKEYS sent"
       },
       {
-        "line": 70,
+        "line": 82,
         "text": "debug1: SSH2_MSG_NEWKEYS received"
       }
     ],
     "host_key.trust": [
       {
-        "line": 63,
+        "line": 73,
         "text": "Warning: Permanently added 'lab-hybrid' (ED25519) to the list of known hosts."
       }
     ],
     "termination.reason": [
       {
-        "line": 90,
+        "line": 109,
         "text": "labuser@lab-hybrid: Permission denied (publickey)."
       }
     ]

@@ -48,6 +48,13 @@ done
 kh_line lab-hybrid "$STATE/decoy/ssh_host_ed25519_key.pub" > "$STATE/known_hosts/changed"
 kh_line lab-hybrid "$STATE/hostkeys/lab-hybrid/ssh_host_mldsa44_ed25519_key.pub" > "$STATE/known_hosts/mldsa-only"
 kh_line lab-hybrid "$STATE/hostkeys/lab-hybrid/ssh_host_ed25519_key.pub" > "$STATE/known_hosts/ed25519-only"
+# "revoked": lab-hybrid's Ed25519 key marked @revoked and nothing else. With
+# other keys of the server on record, ssh asks for one of those types instead
+# and never sees the revoked key.
+{
+  printf '@revoked '
+  kh_line lab-hybrid "$STATE/hostkeys/lab-hybrid/ssh_host_ed25519_key.pub"
+} > "$STATE/known_hosts/revoked"
 chmod 644 "$STATE"/known_hosts/*
 
 echo "lab state ready"

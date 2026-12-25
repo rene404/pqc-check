@@ -7,7 +7,7 @@
   "target": {
     "host": "lab-hybrid",
     "port": 22,
-    "connected_ip": "172.30.0.5"
+    "connected_ip": "172.30.0.10"
   },
   "client": {
     "version": "OpenSSH_9.9p2",
@@ -63,36 +63,36 @@
   "evidence": {
     "target.connected_ip": [
       {
-        "line": 7,
-        "text": "debug1: Connecting to lab-hybrid [172.30.0.5] port 22."
+        "line": 10,
+        "text": "debug1: Connecting to lab-hybrid [172.30.0.10] port 22."
       },
       {
-        "line": 10,
+        "line": 14,
         "text": "debug1: Connection established."
       }
     ],
     "server.banner": [
       {
-        "line": 24,
+        "line": 29,
         "text": "debug1: Remote protocol version 2.0, remote software version OpenSSH_10.6"
       }
     ],
     "kex.algorithm": [
       {
-        "line": 59,
+        "line": 72,
         "text": "debug1: kex: algorithm: sntrup761x25519-sha512"
       }
     ],
     "host_key.algorithm": [
       {
-        "line": 60,
+        "line": 73,
         "text": "debug1: kex: host key algorithm: ssh-ed25519"
       }
     ],
     "termination.reason": [
       {
-        "line": 61,
-        "text": "Unable to negotiate with 172.30.0.5 port 22: no matching cipher found. Their offer: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr"
+        "line": 74,
+        "text": "Unable to negotiate with 172.30.0.10 port 22: no matching cipher found. Their offer: chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr"
       }
     ]
   },

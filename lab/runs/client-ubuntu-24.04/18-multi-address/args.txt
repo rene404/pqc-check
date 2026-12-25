@@ -28,6 +28,8 @@ PermitLocalCommand=no
 -o
 UpdateHostKeys=no
 -o
+LogVerbose=*
+-o
 ConnectTimeout=5
 -o
 UserKnownHostsFile=<tmp-known-hosts>

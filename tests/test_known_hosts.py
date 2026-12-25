@@ -7,6 +7,7 @@ import itertools
 
 from pqc_check.known_hosts import entries_for, hosts_match, known_host_key_types
 from pqc_check.parser import RunInfo, build_report, found_without_port, known_hosts_names
+from tests.logtags import tag, tagged
 
 KEY = "AAAAC3NzaC1lZDI1NTE5AAAAIJuiJjwOpxMmgDHXqIV58czQ0ZvdJlcP+c0AXPfj/Iwy"
 HASHED = (
@@ -165,7 +166,7 @@ class WithoutPortTest(unittest.TestCase):
     lab covers 19 (found) and 20 (different key without the port)."""
 
     def state(self, g, log, known_hosts):
-        r = build_report(RUN, "OpenSSH_10.6p2", g, "\n".join(log) + "\n", known_hosts)
+        r = build_report(RUN, "OpenSSH_10.6p2", g, "\n".join(tagged(log)) + "\n", known_hosts)
         return r["client"]["known_hosts_state"], r["evidence"].get("client.known_hosts_state")
 
     def test_names(self):
@@ -211,9 +212,9 @@ class WithoutPortTest(unittest.TestCase):
     def test_export_keeps_the_entry_found_without_port(self):
         g = "hostname lab\nport 2222\n"
         text = f"lab ssh-ed25519 {KEY}\nother ssh-ed25519 {KEY}\n"
-        names = known_hosts_names(g, "lab", without_port=found_without_port(FOUND + "\n"))
+        names = known_hosts_names(g, "lab", without_port=found_without_port(tag(FOUND) + "\n"))
         self.assertEqual(entries_for(text, names), f"lab ssh-ed25519 {KEY}\n")
-        names = known_hosts_names(g, "lab", without_port=found_without_port(CHECKING + "\n"))
+        names = known_hosts_names(g, "lab", without_port=found_without_port(tag(CHECKING) + "\n"))
         self.assertEqual(entries_for(text, names), "")
 
 

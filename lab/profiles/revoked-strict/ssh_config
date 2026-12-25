@@ -1,0 +1,6 @@
+# Client profile "revoked-strict": lab-hybrid's Ed25519 key is marked @revoked
+# (sshd(8)), no other key is known, StrictHostKeyChecking yes.
+Host *
+    User labuser
+    UserKnownHostsFile /state/known_hosts/revoked
+    StrictHostKeyChecking yes

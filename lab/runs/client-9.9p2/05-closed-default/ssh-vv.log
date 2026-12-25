@@ -1,10 +1,14 @@
 command-line line 0: Unsupported option "gssapiauthentication"
-OpenSSH_9.9p2, OpenSSL 3.5.9 29 Sep 2026
+OpenSSH_9.9p2, OpenSSL 3.5.10 1 Dec 2026
 debug1: Reading configuration data /lab/profiles/default/ssh_config
 debug1: /lab/profiles/default/ssh_config line 2: Applying options for *
-debug1: Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
-debug2: resolving "lab-closed" port 22
-debug1: Connecting to lab-closed [172.30.0.2] port 22.
-debug2: fd 3 setting O_NONBLOCK
-debug1: connect to address 172.30.0.2 port 22: Connection refused
-ssh: connect to host lab-closed port 22: Connection refused
+debug1: ssh.c:main():1580 (pid=185): Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
+debug2: ssh.c:main():1608 (pid=185): resolving "lab-closed" port 22
+debug3: ssh.c:resolve_host():265 (pid=185): lookup lab-closed:22
+debug3: channels.c:channel_clear_timeouts():336 (pid=185): clearing
+debug3: sshconnect.c:ssh_connect_direct():457 (pid=185): entering
+debug1: sshconnect.c:ssh_connect_direct():493 (pid=185): Connecting to lab-closed [172.30.0.14] port 22.
+debug3: misc.c:set_sock_tos():306 (pid=185): set socket 3 IP_TOS 0x48
+debug2: misc.c:set_nonblock():146 (pid=185): fd 3 setting O_NONBLOCK
+debug1: sshconnect.c:ssh_connect_direct():512 (pid=185): connect to address 172.30.0.14 port 22: Connection refused
+sshconnect.c:ssh_connect_direct():525 (pid=185): ssh: connect to host lab-closed port 22: Connection refused

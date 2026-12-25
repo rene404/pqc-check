@@ -227,6 +227,21 @@ and a `ProxyUseFdpass` proxy logs `Executing proxy dialer command:` (`:160`).
 |---|---|---|
 | 21 | `Executing command: 'grep -qxz -- -G /proc/$PPID/cmdline'`, `match found`, `Executing proxy command: exec bash -c '…/dev/tcp/lab-hybrid/22…'`, no `Connecting to`, no `Connection established.`, `kex: algorithm: <client default>`, `Host 'lab-hybrid' is known and matches the ED25519 host key.`, `Permission denied (publickey).` | connected through a proxy that `ssh -G` did not show |
 
+## Revoked host key (scenarios 22, 23), all four clients
+
+known_hosts holds one line, `@revoked lab-hybrid ssh-ed25519 …` (sshd(8)).
+ssh prints a warning (`sshconnect.c:1287-1305` in 10.6p2) and aborts, unless
+`StrictHostKeyChecking` is `no`/`off`; then it goes on.
+
+| # | Profile | Evidence (log lines), same for all four clients | Observation |
+|---|---|---|---|
+| 22 | revoked-strict (`yes`) | `WARNING: REVOKED HOST KEY DETECTED!`, `ED25519 host key for lab-hybrid was revoked and you have requested strict checking.`, `Host key verification failed.`, no NEWKEYS | not completed, trust revoked, host_key_rejected |
+| 23 | revoked-nonstrict (`no`) | `WARNING: REVOKED HOST KEY DETECTED!`, NEWKEYS sent + received, `Permission denied (publickey).` | completed with a revoked key, trust revoked |
+
+If known_hosts also has other keys of the server, ssh asks for one of those
+types: with the Ed25519 key revoked and all keys on record, all four clients
+negotiated an ECDSA host key and never saw the revoked one.
+
 ## Findings that matter for the parser
 
 1. **The PQ warning is not a reliable signal.** The client prints it only if
@@ -305,6 +320,12 @@ and a `ProxyUseFdpass` proxy logs `Executing proxy dialer command:` (`:160`).
     `ssh -G` and the real run (scenario 21). The log still names the proxy
     (`Executing proxy command:`). v0.1.1 checks `ssh -G` only and reports
     such a run as a normal measurement with `proxy: none`.
+
+19. **Text from the server is in the log, with its line breaks.** `log.c` does
+    not encode `\n` on stderr. With `LogVerbose=*` ssh starts each message
+    with `<file>:<function>():<line> (pid=<pid>): ` (with `bin=<argv0>, ` since
+    10.0; the process id since 8.7). Lines logged before the configuration is
+    read have no such tag, the login banner (`sshconnect2.c:581`) never has one.
 
 ## Experiment: sessions over an existing master connection
 

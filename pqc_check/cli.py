@@ -37,13 +37,14 @@ def save_raw(m: Measurement, report: dict, raw_dir: Path) -> None:
     removed again and the error is raised. known_hosts is reduced to the
     lines for the target; the measurement itself used the full copy."""
     names = known_hosts_names(m.ssh_g, m.run.target, report["target"]["connected_ip"],
-                              without_port=found_without_port(m.log))
+                              without_port=found_without_port(m.log, m.run))
     files = {
         "args.txt": "\n".join(m.args) + "\n",
         "ssh-V.txt": m.ssh_v,
         "ssh-G.txt": m.ssh_g,
         "ssh-G.stderr": m.ssh_g_stderr,
-        "ssh-vv.log": m.log,
+        # Without the random name ssh was started with (measure._run_ssh()).
+        "ssh-vv.log": m.log.replace(m.run.ssh_name, "ssh") if m.run.ssh_name else m.log,
         "known_hosts.before": entries_for(m.known_hosts_before, names),
         "known_hosts.after": entries_for(m.known_hosts_after, names),
         "report.json": json.dumps(report, indent=2) + "\n",
@@ -72,6 +73,11 @@ def _v(value):
     return "–" if value is None else str(value)
 
 
+def _printable(text):
+    """Escapes control characters: ssh leaves some in text from the server."""
+    return "".join(c if c.isprintable() else c.encode("unicode_escape").decode() for c in text)
+
+
 def render_table(r: dict) -> str:
     t, c, k, h = r["target"], r["client"], r["kex"], r["host_key"]
     kh = c["known_hosts_state"]
@@ -92,11 +98,11 @@ def render_table(r: dict) -> str:
     ]
     width = max(len(a) for a, _ in rows)
     out = [f"pqc-check ssh  {r['timestamp']}", ""]
-    out += [f"{a.ljust(width)}  {b}" for a, b in rows]
+    out += [f"{a.ljust(width)}  {_printable(b)}" for a, b in rows]
     evidence = sorted({(e["line"], e["text"]) for lines in r["evidence"].values() for e in lines})
     if evidence:
         out += ["", "Evidence (ssh -vv log line)"]
-        out += [f"  {n:>5}  {text}" for n, text in evidence]
+        out += [f"  {n:>5}  {_printable(text)}" for n, text in evidence]
     if r["missing_evidence"]:
         out += ["", "Not observed"]
         out += [f"  {m['field']}: {m['reason']}" for m in r["missing_evidence"]]

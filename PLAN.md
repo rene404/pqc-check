@@ -48,6 +48,7 @@ Messoptionen (fest, im Bericht ausgewiesen):
 -o IdentityAgent=none
 -o PermitLocalCommand=no        # kein LocalCommand nach evtl. erfolgreicher none-Anmeldung
 -o UpdateHostKeys=no            # keine Schreibzugriffe auf known_hosts
+-o LogVerbose=*                 # Quelldatei und PID je Logzeile (ab 8.7), Zufallsname als argv[0] (ab 10.0): nur eigene Zeilen von ssh zählen
 -o ConnectTimeout=<n>
 ```
 
@@ -88,7 +89,7 @@ angeboten.“
 | `kex.completed` | `SSH2_MSG_NEWKEYS` gesendet **und** empfangen |
 | `host_key.algorithm` | ausgewählt (Log: `kex: host key algorithm:`) |
 | `host_key.pq_class` | `hybrid_pq` (z. B. `ssh-mldsa44-ed25519`) / `classical` / `unknown`; gilt für die Host-Authentifizierung **dieser** Verbindung |
-| `host_key.trust` | `verified` / `unknown` / `changed` / `not_verified_observe_mode` |
+| `host_key.trust` | `verified` / `unknown` / `changed` / `revoked` / `not_verified_observe_mode` |
 | `client.strict_host_key_checking` | wirksamer Wert aus `ssh -G` |
 | `user_auth` | `not_evaluated` |
 | `events[]` | beobachtete Ereignisse, z. B. `kex_selected`, `newkeys_sent`, `newkeys_received`, `host_key_rejected`, `none_auth_accepted` |

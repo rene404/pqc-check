@@ -1,28 +1,32 @@
 command-line line 0: Unsupported option "gssapiauthentication"
-debug1: OpenSSH_10.6p2, OpenSSL 3.5.9 29 Sep 2026
+debug1: OpenSSH_10.6p2, OpenSSL 3.5.10 1 Dec 2026
 debug1: Reading configuration data /lab/profiles/default/ssh_config
 debug1: /lab/profiles/default/ssh_config line 2: Applying options for *
-debug1: Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
-debug1: no pubkey loaded from /root/.ssh/id_rsa
-debug1: identity file /root/.ssh/id_rsa type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_rsa
-debug1: no pubkey loaded from /root/.ssh/id_ecdsa
-debug1: identity file /root/.ssh/id_ecdsa type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_ecdsa
-debug1: no pubkey loaded from /root/.ssh/id_ecdsa_sk
-debug1: identity file /root/.ssh/id_ecdsa_sk type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_ecdsa_sk
-debug1: no pubkey loaded from /root/.ssh/id_ed25519
-debug1: identity file /root/.ssh/id_ed25519 type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_ed25519
-debug1: no pubkey loaded from /root/.ssh/id_ed25519_sk
-debug1: identity file /root/.ssh/id_ed25519_sk type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_ed25519_sk
-debug1: no pubkey loaded from /root/.ssh/id_mldsa44_ed25519
-debug1: identity file /root/.ssh/id_mldsa44_ed25519 type -1
-debug1: no identity pubkey loaded from /root/.ssh/id_mldsa44_ed25519
-debug2: resolving "lab-closed" port 22
-debug1: Connecting to lab-closed [172.30.0.2] port 22.
-debug2: fd 3 setting O_NONBLOCK
-debug1: connect to address 172.30.0.2 port 22: Connection refused
-ssh: connect to host lab-closed port 22: Connection refused
+debug1: ssh.c:main():1621 (bin=ssh, pid=186): Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
+debug1: ssh.c:check_load():556 (bin=ssh, pid=186): no pubkey loaded from /root/.ssh/id_rsa
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=186): identity file /root/.ssh/id_rsa type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=186): no identity pubkey loaded from /root/.ssh/id_rsa
+debug1: ssh.c:check_load():556 (bin=ssh, pid=186): no pubkey loaded from /root/.ssh/id_ecdsa
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=186): identity file /root/.ssh/id_ecdsa type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=186): no identity pubkey loaded from /root/.ssh/id_ecdsa
+debug1: ssh.c:check_load():556 (bin=ssh, pid=186): no pubkey loaded from /root/.ssh/id_ecdsa_sk
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=186): identity file /root/.ssh/id_ecdsa_sk type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=186): no identity pubkey loaded from /root/.ssh/id_ecdsa_sk
+debug1: ssh.c:check_load():556 (bin=ssh, pid=186): no pubkey loaded from /root/.ssh/id_ed25519
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=186): identity file /root/.ssh/id_ed25519 type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=186): no identity pubkey loaded from /root/.ssh/id_ed25519
+debug1: ssh.c:check_load():556 (bin=ssh, pid=186): no pubkey loaded from /root/.ssh/id_ed25519_sk
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=186): identity file /root/.ssh/id_ed25519_sk type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=186): no identity pubkey loaded from /root/.ssh/id_ed25519_sk
+debug1: ssh.c:check_load():556 (bin=ssh, pid=186): no pubkey loaded from /root/.ssh/id_mldsa44_ed25519
+debug1: ssh.c:load_public_identity_files():2415 (bin=ssh, pid=186): identity file /root/.ssh/id_mldsa44_ed25519 type -1
+debug1: ssh.c:check_load():556 (bin=ssh, pid=186): no identity pubkey loaded from /root/.ssh/id_mldsa44_ed25519
+debug2: ssh.c:main():1682 (bin=ssh, pid=186): resolving "lab-closed" port 22
+debug3: ssh.c:resolve_host():253 (bin=ssh, pid=186): lookup lab-closed:22
+debug3: channels.c:channel_clear_timeouts():374 (bin=ssh, pid=186): clearing
+debug3: sshconnect.c:ssh_connect_direct():486 (bin=ssh, pid=186): entering
+debug1: sshconnect.c:ssh_connect_direct():522 (bin=ssh, pid=186): Connecting to lab-closed [172.30.0.14] port 22.
+debug3: misc.c:set_sock_tos():343 (bin=ssh, pid=186): set socket 3 IP_TOS 0xb8
+debug2: misc.c:set_nonblock():166 (bin=ssh, pid=186): fd 3 setting O_NONBLOCK
+debug1: sshconnect.c:ssh_connect_direct():541 (bin=ssh, pid=186): connect to address 172.30.0.14 port 22: Connection refused
+sshconnect.c:ssh_connect_direct():554 (bin=ssh, pid=186): ssh: connect to host lab-closed port 22: Connection refused

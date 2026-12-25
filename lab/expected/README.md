@@ -132,6 +132,17 @@ through a proxy is in `client.proxy` and the missing `connected_ip`.
 | 02, 03, 05, 15 | both | as 9.9p2 | | | | | |
 | 11 | both | default of the client | | no | ssh-ed25519 | unknown | host_key_rejected (as 9.9p2) |
 
+### Revoked host key (all four clients)
+
+Approved by the author (2026-12-25). Evidence for the trust value:
+`WARNING: REVOKED HOST KEY DETECTED!`; `known_hosts_state` shows no entry,
+because `@revoked` lines do not count as known keys.
+
+| # | KEX / host key algorithm | completed | Trust | Events | Termination |
+|---|---|---|---|---|---|
+| 22 | default of the client / ssh-ed25519 | no | revoked | kex_selected, host_key_rejected | host_key_rejected |
+| 23 | default of the client / ssh-ed25519 | yes | revoked | kex_selected, newkeys_sent, newkeys_received | auth_denied |
+
 04 is not a fixture for the Ubuntu clients (`ssh -G` fails on the profile,
 `lab/README.md` finding 13); 12/13 are not run.
 

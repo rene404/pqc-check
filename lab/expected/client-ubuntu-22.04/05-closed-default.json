@@ -54,7 +54,7 @@
   "evidence": {
     "termination.reason": [
       {
-        "line": 8,
+        "line": 11,
         "text": "ssh: connect to host lab-closed port 22: Connection refused"
       }
     ]

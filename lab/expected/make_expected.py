@@ -35,6 +35,7 @@ P = {
     "host_key_verified": r"debug1: Host '.*' is known and matches the .* host key\.",
     "host_key_unknown_strict": r"No .* host key is known for .* and you have requested strict checking\.",
     "host_key_changed": r"@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @",
+    "host_key_revoked": r"@       WARNING: REVOKED HOST KEY DETECTED!               @",
     "host_key_verification_failed": r"Host key verification failed\.",
     "host_key_added": r"Warning: Permanently added .* to the list of known hosts\.",
     "known_hosts_parse_error": r"debug1: .*: parse error in hostkeys file",
@@ -117,6 +118,12 @@ S = {
     "21-hybrid-proxy-match-exec": dict(kex="DEFAULT", hk="ssh-ed25519", completed=True, trust="verified",
         events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received"], term="auth_denied",
         connected=False, proxy_in_log=True),
+    # The server's key is marked @revoked: ssh rejects it, or with
+    # StrictHostKeyChecking=no goes on (sshconnect.c:1287-1305).
+    "22-hybrid-revoked-strict": dict(kex="DEFAULT", hk="ssh-ed25519", completed=False, trust="revoked",
+        events=["kex_selected", "host_key_rejected"], term="host_key_rejected"),
+    "23-hybrid-revoked-nonstrict": dict(kex="DEFAULT", hk="ssh-ed25519", completed=True, trust="revoked",
+        events=["kex_selected", "newkeys_sent", "newkeys_received"], term="auth_denied"),
 }
 # Text after "Unable to negotiate with …: " per reason (ssherr.c:93-102).
 NEGOTIATE_TEXT = {
@@ -140,6 +147,28 @@ EVENT_EVIDENCE = {
     "host_key_rejected": ["host_key_verification_failed"],
 }
 ALL_EVENTS = set(EVENT_EVIDENCE)
+
+
+# `LogVerbose=*` marks every message ssh logs once its configuration is read:
+# "<level>: <file>:<function>():<line> (bin=<argv0>, pid=<pid>): <message>".
+TAG = re.compile(r"((?:debug[123]: )?)[\w.-]+\.c:\w+\(\):\d+ \((?:bin=[^,]*, )?pid=(\d+)\): ")
+
+
+def own_lines(text, where):
+    """The log without tags; lines ssh did not mark after the first marked one
+    are blanked (line numbers stay). The lab servers send no text that looks
+    like a tag, so all tags must have one process id."""
+    out, pids = [], set()
+    for l in text.splitlines():
+        if m := TAG.match(l):
+            pids.add(m[2])
+            l = m[1] + l[m.end():]
+        elif pids:
+            l = ""
+        out.append(l)
+    if len(pids) != 1:
+        sys.exit(f"{where}: expected one process id in the log, found {sorted(pids)}")
+    return out
 
 
 def find(lines, key):
@@ -171,7 +200,7 @@ def pq(alg, hybrid):
 def build(v, sid, spec):
     spec = {**spec, **spec.get("by_version", {}).get(v, {})}
     run = RUNS / f"client-{v}" / sid
-    lines = (run / "ssh-vv.log").read_text().splitlines()
+    lines = own_lines((run / "ssh-vv.log").read_text(), f"{v}/{sid}")
     G = kv(run / "ssh-G.txt", " ")
     R = kv(run / "run.txt", "=")
     kex = DEFAULT_KEX[v] if spec["kex"] == "DEFAULT" else spec["kex"]
@@ -248,10 +277,17 @@ def build(v, sid, spec):
         forbid("newkeys_received")
     # trust
     t = spec["trust"]
+    if t != "revoked":
+        forbid("host_key_revoked")
     if t == "verified":
         need("host_key.trust", "host_key_verified")
     elif t == "changed":
         need("host_key.trust", "host_key_changed"); need("host_key.trust", "host_key_verification_failed")
+    elif t == "revoked":
+        forbid("host_key_verified"); forbid("host_key_changed"); forbid("host_key_added")
+        need("host_key.trust", "host_key_revoked")
+        if not spec["completed"]:
+            need("host_key.trust", "host_key_verification_failed")
     elif t == "unknown" and spec["completed"]:
         # accept-new in the profile: the unknown key was added, not verified.
         forbid("host_key_verified"); forbid("host_key_changed")

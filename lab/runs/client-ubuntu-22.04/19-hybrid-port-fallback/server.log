@@ -1,3 +1,4 @@
-Connection from 172.30.0.129 port 58846 on 172.30.0.10 port 2222 rdomain ""
-WARNING: connection from 172.30.0.129 port 58846 is not using a post-quantum key exchange algorithm: "curve25519-sha256" [preauth]
-Connection closed by authenticating user labuser 172.30.0.129 port 58846 [preauth]
+Connection from 172.30.0.129 port 47750 on 172.30.0.10 port 2222 rdomain ""
+WARNING: connection from 172.30.0.129 port 47750 is not using a post-quantum key exchange algorithm: "curve25519-sha256" [preauth]
+Connection closed by authenticating user labuser 172.30.0.129 port 47750 [preauth]
+srclimit_penalise: ipv4: new 172.30.0.129/32 deferred penalty of 1.000 seconds for penalty: connections without attempting authentication

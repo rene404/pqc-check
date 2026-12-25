@@ -59,7 +59,7 @@ check_addresses() {
     if [ $i -lt $count ]; then
       n=$(grep -nF "connect to address $ip port 22: " "$log" | head -1 | cut -d: -f1)
     else
-      n=$(grep -nF "debug1: Connection established." "$log" | head -1 | cut -d: -f1)
+      n=$(grep -nF "Connection established." "$log" | head -1 | cut -d: -f1)
     fi
     [ -n "$n" ] && [ "$n" -gt "$last" ] || { echo "   address check: $svc ($ip) did not end as expected"; return 1; }
     last=$n

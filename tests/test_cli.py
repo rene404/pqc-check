@@ -291,6 +291,20 @@ class CliTest(unittest.TestCase):
         self.assertFalse(top.exists())
         self.assertEqual(json.loads(out.getvalue())["raw"]["dir"], None)
 
+    def test_log_tags_requested_before_the_profile(self):
+        # The first value wins (readconf.c): a profile cannot turn them off.
+        self.run_cli("-o", "LogVerbose=none")
+        vv = next(c for c in self.calls() if c[0] == "-vv")
+        self.assertLess(vv.index("LogVerbose=*"), vv.index("LogVerbose=none"))
+
+    def test_log_tags_only_with_process_id(self):
+        # 8.5/8.6 know LogVerbose but do not log the process id.
+        from pqc_check.measure import measurement_options
+        for version, wanted in (((8, 4), False), ((8, 6), False), ((8, 7), True), (None, True)):
+            with self.subTest(version=version):
+                self.assertEqual("LogVerbose=*" in measurement_options("kh", 5, "profile", version),
+                                 wanted)
+
     def test_old_client_gets_no_unknown_options(self):
         old = Path(self.tmp.name) / "fx-old"
         old.mkdir()
@@ -302,6 +316,7 @@ class CliTest(unittest.TestCase):
         for c in self.calls():
             self.assertNotIn("ForkAfterAuthentication=no", c)
             self.assertNotIn("KnownHostsCommand=none", c)
+            self.assertNotIn("LogVerbose=*", c)
 
     def test_destination_host_as_given(self):
         from pqc_check.measure import destination_host

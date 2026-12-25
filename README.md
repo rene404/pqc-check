@@ -38,7 +38,8 @@ Tested with OpenSSH 9.9p2 and 10.6p2 (source builds) and the Ubuntu 22.04
 (8.9p1) and 24.04 (9.6p1) packages (lab fixtures), and 8.4p1 (options
 accepted); on clients older than 8.7 / 8.5, the measurement options
 `ForkAfterAuthentication` / `KnownHostsCommand` are left out, because those
-clients have neither option to begin with.
+clients have neither option to begin with. On clients older than 8.7 the
+negotiated values are `null`, see [Limits](#limits).
 
 ```bash
 pip install .                 # provides the pqc-check command
@@ -112,7 +113,7 @@ Evidence (ssh -vv log line)
 | `host_key.trust` | `verified`, `unknown`, `changed` or `not_verified_observe_mode`. Independent of the algorithm class. |
 | `events` | What was observed, in log order, e.g. `none_auth_accepted`. |
 | `termination` | Why the run ended (`auth_denied`, `host_key_rejected`, `connect_failed`, `timeout`, `not_measured`, `unknown`; for `Unable to negotiate`: `no_kex_match`, `no_host_key_match`, `no_cipher_match`, `no_mac_match`, `no_compression_match`, or `negotiation_failed` for a text pqc-check does not know) and whether the log or pqc-check itself saw it. |
-| `evidence` / `missing_evidence` | Log lines (with line numbers) behind each value; values a run could not provide are `null` with a reason. |
+| `evidence` / `missing_evidence` | Log lines (with line numbers, without the source tag, see [Limits](#limits)) behind each value; values a run could not provide are `null` with a reason. |
 
 Classes come from explicit name lists ([pqc_check/algorithms.py](pqc_check/algorithms.py));
 a name not on a list is `unknown`, never guessed. `hybrid_pq` means a hybrid
@@ -169,6 +170,20 @@ to the format with **Changed values**.
   packages. On other versions it reports
   `unknown` or `missing_evidence` rather than guessing; please report such
   cases with the `--raw-dir` output (see [Raw data](#raw-data)).
+- **Text the server sends ends up in the same log**, with its line breaks, so
+  it can look like lines ssh wrote. pqc-check runs ssh with `LogVerbose=*`,
+  which marks each of ssh's own messages with the source file and ssh's
+  process id, and uses only lines with that mark. This is not proof against
+  forgery: the process id is no secret. A server that guesses it can add
+  lines; that is more likely where ids are small or predictable (containers)
+  or if the server runs on the same machine. If the log has marks with other
+  process ids, the connection values are `null`. The name lists and the
+  version string are what the server claims.
+- **OpenSSH before 8.7** does not write the process id. pqc-check then reports
+  what happened up to the connection (address, `connect_failed`); banner, key
+  exchange, host key, trust and events are `null`/empty and
+  `termination.reason` is `unknown` (or `timeout`), each listed under
+  `missing_evidence`.
 - **Builds differ.** A build without GSSAPI prints
   `Unsupported option "gssapiauthentication"`; this is expected and harmless.
 - **A proxy `ssh -G` does not show.** `Match exec` can decide differently

@@ -8,6 +8,11 @@ not provide are None and listed under missing_evidence.
 The debug log is not a stable interface. The patterns below were checked
 against the OpenSSH 9.9p2 and 10.6p2 sources (see lab/README.md) and are
 exercised by the lab fixtures.
+
+The server can write into this log: its texts (disconnect and debug messages,
+algorithm lists, login banner, ...) are printed with their line breaks, so a
+server can send lines that look like ssh's own. Only lines ssh can be shown
+to have written are evidence, see Log.
 """
 import re
 from dataclasses import dataclass
@@ -38,7 +43,7 @@ PATTERNS = {
     # "ssh: connect to host" is fixed text (sshconnect.c); the resolver error
     # starts with the program name (__progname, ssh.c resolve_host()).
     "connect_failed": r"ssh: connect to host .* port \d+: .*|\S+: Could not resolve hostname .*",
-    "auth_denied": r".*: Permission denied \(.*\)\.",
+    "auth_denied": r"(?!debug\d: ).*: Permission denied \(.*\)\.",
     "none_auth_accepted": r'Authenticated to .* using "none"\.',
     # One per SSH connection, logged after the own version string was sent
     # (kex.c:1324 in 10.6p2, :1260 in 8.9p1).
@@ -50,6 +55,31 @@ PATTERNS = {
     "proxy_jump": r"debug1: Setting implicit ProxyCommand from ProxyJump: .*",
 }
 _RX = {name: re.compile(p) for name, p in PATTERNS.items()}
+
+# The source file that logs each line, the same in 8.9p1 and 10.6p2.
+SOURCES = {
+    **dict.fromkeys(("connecting", "established", "kh_without_port", "server_host_key",
+                     "host_key_verified", "host_key_changed", "host_key_unknown_strict",
+                     "host_key_added", "pq_warning", "proxy_command", "proxy_dialer"),
+                    {"sshconnect.c"}),
+    **dict.fromkeys(("banner", "kex", "host_key_alg", "newkeys_sent", "newkeys_received",
+                     "local_version"), {"kex.c"}),
+    **dict.fromkeys(("host_key_verification_failed", "auth_denied", "none_auth_accepted"),
+                    {"sshconnect2.c"}),
+    "unable_to_negotiate": {"packet.c"},
+    "known_hosts_parse_error": {"hostfile.c"},
+    "connect_failed": {"sshconnect.c", "ssh.c"},
+    "proxy_jump": {"ssh.c"},
+}
+
+# What `LogVerbose=*` puts in front of each message (sshlogv() in log.c), with
+# the process id since 8.7 and `bin=` since 10.0:
+# "debug1: kex.c:kex_choose_conf():906 (bin=ssh, pid=4242): kex: algorithm: ..."
+_TAG = re.compile(r"(?P<level>debug[123]: )?(?P<file>[^\s:()]+):[^\s:()]*\(\):\d+ "
+                  r"\((?:bin=.*?, )?pid=(?P<pid>\d+)\): ")
+# From here on the log can hold text from outside: the connection stands, or
+# a proxy command (same stderr) was started.
+_CONTACT = re.compile(r"Connection established\.|Local version string |Executing proxy ")
 
 NO_MATCH = "(no match)"
 
@@ -76,17 +106,63 @@ class RunInfo:
 
 
 class Log:
+    """The log lines that ssh itself wrote.
+
+    With `LogVerbose=*` every message starts with a tag that holds ssh's
+    process id, which the server does not know. The id is taken from the first
+    tag before ssh talks to anyone; from there on only lines with that tag
+    count, each only from the source file that logs it (SOURCES). Lines before
+    the first tag are ssh's too: LogVerbose takes effect after the
+    configuration is read, before ssh connects (ssh.c:1378).
+
+    `doubt` says why lines after the contact cannot be attributed, else None:
+    a client without such tags, or tags with another process id (a server
+    that tries ids; one of them may be right)."""
+
     def __init__(self, text: str):
-        self.lines = text.splitlines()
+        # Not splitlines(): that also splits at characters a login banner may
+        # contain (U+2028, form feed) and would shift the line numbers.
+        self.raw = [l.rstrip("\r") for l in text.split("\n")]
+        tags = [_TAG.match(l) for l in self.raw]
+        contact = next((i for i, l in enumerate(self.raw) if _CONTACT.search(l)), None)
+        before = len(self.raw) if contact is None else contact + 1
+        first = next((i for i, m in enumerate(tags[:before]) if m), None)
+        self.doubt = None
+        self.lines = []  # (line number, message without tag, source file or None)
+        self.all_messages = [(m["level"] or "") + l[m.end():] if m else l
+                             for l, m in zip(self.raw, tags)]
+        if first is None:
+            self.lines = [(i, l, None) for i, l in enumerate(self.raw[:before], 1)]
+            if contact is not None:
+                self.doubt = UNTAGGED
+            return
+        pid = tags[first]["pid"]
+        for i, (l, m) in enumerate(zip(self.raw, tags)):
+            if m and m["pid"] == pid:
+                self.lines.append((i + 1, self.all_messages[i], m["file"]))
+            elif m:
+                self.doubt = FOREIGN_TAGS
+            elif i < first:
+                self.lines.append((i + 1, l, None))
+        if self.doubt:
+            self.lines = [e for e in self.lines if e[0] <= before]
+
+    def match(self, name, entry):
+        _, line, source = entry
+        if source is not None and source not in SOURCES[name]:
+            return None
+        return _RX[name].fullmatch(line)
 
     def all(self, name):
-        rx = _RX[name]
-        return [(i, line, m) for i, line in enumerate(self.lines, 1)
-                if (m := rx.fullmatch(line))]
+        return [(e[0], e[1], m) for e in self.lines if (m := self.match(name, e))]
 
     def first(self, name):
         hits = self.all(name)
         return hits[0] if hits else None
+
+    def count_anywhere(self, name):
+        """Lines of this kind whoever wrote them."""
+        return sum(bool(_RX[name].fullmatch(l)) for l in self.all_messages)
 
 
 PROXY_LINES = ("proxy_jump", "proxy_command", "proxy_dialer")
@@ -95,6 +171,11 @@ PROXY_LINES = ("proxy_jump", "proxy_command", "proxy_dialer")
 THROUGH_PROXY = "connected through a proxy"
 NOT_ATTRIBUTABLE = ("proxy in the log: its lines cannot be told apart from "
                     "those of the connection to the target")
+# ... and for a log whose lines cannot be told apart from the server's text.
+UNTAGGED = ("ssh does not mark its own log lines (OpenSSH before 8.7): they cannot be "
+            "told apart from text the server sent")
+FOREIGN_TAGS = ("the log has lines marked with another process id: ssh's own lines "
+                "cannot be told apart from text the server sent")
 
 
 def _proxy_lines(lg: Log):
@@ -112,8 +193,13 @@ def _not_attributable(lg: Log) -> bool:
     protocol version`) is read as usual; ProxyJump never is."""
     if not _proxy_lines(lg):
         return False
-    return bool(lg.all("proxy_jump")) or len(lg.all("local_version")) != 1 \
-        or len(lg.all("banner")) != 1
+    return bool(lg.all("proxy_jump")) or lg.count_anywhere("local_version") != 1 \
+        or lg.count_anywhere("banner") != 1
+
+
+def _open_reason(lg: Log) -> Optional[str]:
+    """Why the values of the connection cannot be read from the log, or None."""
+    return NOT_ATTRIBUTABLE if _not_attributable(lg) else lg.doubt
 
 
 def _connected(lg: Log):
@@ -145,7 +231,7 @@ def found_without_port(log: str) -> bool:
     (sshconnect.c:1181-1192). `checking without port identifier` alone only
     means the lookup ran. Not if the line may come from a proxy's ssh."""
     lg = Log(log)
-    return lg.first("kh_without_port") is not None and not _not_attributable(lg)
+    return lg.first("kh_without_port") is not None and _open_reason(lg) is None
 
 
 def known_hosts_names(ssh_g: str, target: str, ip: Optional[str] = None,
@@ -188,14 +274,6 @@ def build_report(run: RunInfo, ssh_v: str, ssh_g: str, log: str, known_hosts: st
     proxy_hits = _proxy_lines(lg)
     add("client.proxy", proxy_hits)
     proxy = "proxy_detected" if proxy_hits or "proxyjump" in g or "proxycommand" in g else "none"
-    if _not_attributable(lg):
-        return _report(run, ssh_v, g, ssh_g, known_hosts, proxy, evidence, [
-            {"field": "target.connected_ip", "reason": THROUGH_PROXY},
-            *({"field": f, "reason": NOT_ATTRIBUTABLE} for f in (
-                "server.banner", "kex.algorithm", "kex.completed", "host_key.algorithm",
-                "host_key.trust", "events")),
-            *([] if run.timed_out else [{"field": "termination.reason", "reason": NOT_ATTRIBUTABLE}]),
-        ], termination=_timeout(run) or {"reason": "unknown", "source": "log"})
 
     # Connected address. Through a proxy ssh connects to no address itself;
     # a `Connecting to` line could only be the proxy's.
@@ -207,6 +285,14 @@ def build_report(run: RunInfo, ssh_v: str, ssh_g: str, log: str, known_hosts: st
         add("target.connected_ip", list(hit))
     else:
         missing.append({"field": "target.connected_ip", "reason": "no connection established"})
+
+    if reason := _open_reason(lg):
+        missing += [{"field": f, "reason": reason} for f in (
+            "server.banner", "kex.algorithm", "kex.completed", "host_key.algorithm",
+            "host_key.trust", "events", *([] if run.timed_out else ["termination.reason"]))]
+        return _report(run, ssh_v, g, ssh_g, known_hosts, proxy, evidence, missing,
+                       termination=_timeout(run) or {"reason": "unknown", "source": "log"},
+                       connected_ip=connected_ip)
 
     # Server banner.
     banner = None
@@ -342,25 +428,27 @@ def _termination(run, lg, add):
 def _events(run, lg):
     """Observed events, each once, in log order."""
     found = []
-    for i, line in enumerate(lg.lines, 1):
+    for entry in lg.lines:
+        def is_(name):
+            return lg.match(name, entry)
         name = None
-        if m := _RX["kex"].fullmatch(line):
+        if m := is_("kex"):
             name = "kex_no_match" if m["alg"] == NO_MATCH else "kex_selected"
-        elif (m := _RX["host_key_alg"].fullmatch(line)) and m["alg"] == NO_MATCH:
+        elif (m := is_("host_key_alg")) and m["alg"] == NO_MATCH:
             name = "host_key_no_match"
-        elif _RX["host_key_verified"].fullmatch(line):
+        elif is_("host_key_verified"):
             name = "host_key_verified"
-        elif _RX["host_key_added"].fullmatch(line):
+        elif is_("host_key_added"):
             name = "host_key_added_observe" if run.mode == "observe" else "host_key_added"
-        elif _RX["host_key_verification_failed"].fullmatch(line):
+        elif is_("host_key_verification_failed"):
             name = "host_key_rejected"
-        elif _RX["newkeys_sent"].fullmatch(line):
+        elif is_("newkeys_sent"):
             name = "newkeys_sent"
-        elif _RX["newkeys_received"].fullmatch(line):
+        elif is_("newkeys_received"):
             name = "newkeys_received"
-        elif _RX["pq_warning"].fullmatch(line):
+        elif is_("pq_warning"):
             name = "client_pq_warning"
-        elif _RX["none_auth_accepted"].fullmatch(line):
+        elif is_("none_auth_accepted"):
             name = "none_auth_accepted"
         if name and name not in found:
             found.append(name)

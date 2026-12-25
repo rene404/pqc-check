@@ -30,6 +30,12 @@ NOTE = ("A new connection is measured with the given client profile; existing "
 FORK_OPTION_SINCE = (8, 7)              # ForkAfterAuthentication
 KNOWN_HOSTS_COMMAND_SINCE = (8, 5)      # KnownHostsCommand
 
+# LogVerbose exists since 8.5, but only since 8.7 does it mark each message
+# with the process id (log.c), which is what the parser needs to tell ssh's
+# own lines from text the server sent. Without it the parser reports the
+# connection values as null.
+LOG_TAG_SINCE = (8, 7)
+
 
 def openssh_version(ssh_v: str) -> Optional[tuple]:
     """(major, minor) from `ssh -V`, None if it is not OpenSSH."""
@@ -61,6 +67,7 @@ def measurement_options(known_hosts: str, connect_timeout: int, mode: str,
         "-o", "IdentityAgent=none",
         "-o", "PermitLocalCommand=no",
         "-o", "UpdateHostKeys=no",
+        *(["-o", "LogVerbose=*"] if _supports(version, LOG_TAG_SINCE) else []),
         "-o", f"ConnectTimeout={connect_timeout}",
         "-o", f"UserKnownHostsFile={known_hosts}",
     ]

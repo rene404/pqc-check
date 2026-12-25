@@ -54,6 +54,14 @@
   matching key w/out port`, now the evidence for the field); `--raw-dir`
   keeps that entry. v0.1.1 reported `entry_present: false` although ssh
   trusted the key. Lab: scenarios 19/20 (72 expected reports).
+- **Changed values:** the log is recorded with `LogVerbose=*`, and only lines
+  that carry ssh's own process id are evidence (shown without that mark). If
+  lines cannot be attributed (OpenSSH before 8.7, marks with other process
+  ids), the connection values are `null`, `events` is empty and
+  `termination.reason` is `unknown`, each with a `missing_evidence` entry.
+  See README, "Limits". Lab: all raw logs recorded again; the expected
+  reports differ in evidence line numbers and in the lab addresses of runs
+  recorded before the fixed subnet.
 - Fix: `client.known_hosts_state` with `HostKeyAlias` on a port other than 22
   looked up `[alias]:port`; ssh looks up the alias without a port.
 

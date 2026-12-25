@@ -5,6 +5,7 @@ here only."""
 import unittest
 
 from pqc_check.parser import RunInfo, build_report, found_without_port
+from tests.logtags import tagged
 
 RUN = RunInfo(target="host", profile="default", mode="profile",
               exit_code=255, timed_out=False)
@@ -12,7 +13,7 @@ G = "hostname host\nport 22\n"
 
 
 def report(*lines):
-    return build_report(RUN, "OpenSSH_10.6p2", G, "\n".join(lines) + "\n", "")
+    return build_report(RUN, "OpenSSH_10.6p2", G, "\n".join(tagged(lines)) + "\n", "")
 
 
 def negotiate(remote, what):
@@ -195,15 +196,15 @@ class ProxyFromLogTest(unittest.TestCase):
         run = RunInfo(target="host", profile="default", mode="profile",
                       exit_code=None, timed_out=True)
         r = build_report(run, "OpenSSH_10.6p2", G,
-                         "\n".join([PROXY_JUMP, PROXY_CMD, *connection("jump")]) + "\n", "")
+                         "\n".join(tagged([PROXY_JUMP, PROXY_CMD, *connection("jump")])) + "\n", "")
         self.assertEqual(r["termination"], {"reason": "timeout", "source": "runner", "ssh_exit": None})
         self.assertNotIn("termination.reason", [m["field"] for m in r["missing_evidence"]])
         self.assertIsNone(r["kex"]["completed"])
 
     def test_without_port_line_of_the_jump_is_ignored(self):
         g = "hostname host\nport 2222\n"
-        log = "\n".join([PROXY_JUMP, PROXY_CMD, "debug1: found matching key w/out port",
-                         *connection("jump")]) + "\n"
+        log = "\n".join(tagged([PROXY_JUMP, PROXY_CMD, "debug1: found matching key w/out port",
+                                *connection("jump")])) + "\n"
         r = build_report(RUN, "OpenSSH_10.6p2", g, log, "host ssh-ed25519 AAAA\n")
         self.assertEqual(r["client"]["known_hosts_state"], {"entry_present": False, "types": []})
         self.assertFalse(found_without_port(log))

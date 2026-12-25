@@ -35,6 +35,7 @@ P = {
     "host_key_verified": r"debug1: Host '.*' is known and matches the .* host key\.",
     "host_key_unknown_strict": r"No .* host key is known for .* and you have requested strict checking\.",
     "host_key_changed": r"@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @",
+    "host_key_revoked": r"@       WARNING: REVOKED HOST KEY DETECTED!               @",
     "host_key_verification_failed": r"Host key verification failed\.",
     "host_key_added": r"Warning: Permanently added .* to the list of known hosts\.",
     "known_hosts_parse_error": r"debug1: .*: parse error in hostkeys file",
@@ -117,6 +118,12 @@ S = {
     "21-hybrid-proxy-match-exec": dict(kex="DEFAULT", hk="ssh-ed25519", completed=True, trust="verified",
         events=["kex_selected", "host_key_verified", "newkeys_sent", "newkeys_received"], term="auth_denied",
         connected=False, proxy_in_log=True),
+    # The server's key is marked @revoked: ssh rejects it, or with
+    # StrictHostKeyChecking=no goes on (sshconnect.c:1287-1305).
+    "22-hybrid-revoked-strict": dict(kex="DEFAULT", hk="ssh-ed25519", completed=False, trust="revoked",
+        events=["kex_selected", "host_key_rejected"], term="host_key_rejected"),
+    "23-hybrid-revoked-nonstrict": dict(kex="DEFAULT", hk="ssh-ed25519", completed=True, trust="revoked",
+        events=["kex_selected", "newkeys_sent", "newkeys_received"], term="auth_denied"),
 }
 # Text after "Unable to negotiate with …: " per reason (ssherr.c:93-102).
 NEGOTIATE_TEXT = {
@@ -270,10 +277,17 @@ def build(v, sid, spec):
         forbid("newkeys_received")
     # trust
     t = spec["trust"]
+    if t != "revoked":
+        forbid("host_key_revoked")
     if t == "verified":
         need("host_key.trust", "host_key_verified")
     elif t == "changed":
         need("host_key.trust", "host_key_changed"); need("host_key.trust", "host_key_verification_failed")
+    elif t == "revoked":
+        forbid("host_key_verified"); forbid("host_key_changed"); forbid("host_key_added")
+        need("host_key.trust", "host_key_revoked")
+        if not spec["completed"]:
+            need("host_key.trust", "host_key_verification_failed")
     elif t == "unknown" and spec["completed"]:
         # accept-new in the profile: the unknown key was added, not verified.
         forbid("host_key_verified"); forbid("host_key_changed")

@@ -1,6 +1,28 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 – 2026-12-25
+
+### Security
+
+Affects 0.1.0 and 0.1.1. **Update, and measure again where a report matters:**
+a report from these versions does not show whether it was affected.
+
+- A server could put text into the log that pqc-check read as ssh's own
+  lines, and so forge the report: a classical key exchange shown as
+  `hybrid_pq`, an unknown host key as `verified`. Output of `Match exec`
+  commands was read the same way.
+- `host_key.trust` was `verified` although the server had not proved that it
+  has the private key.
+- A key marked `@revoked` was reported as `unknown` or `null`.
+- A later key exchange in the same connection could hide a changed host key
+  or a classical key exchange.
+
+Only the report was affected: ssh itself checked host keys as configured.
+**Remaining limit:** with OpenSSH 8.7 to 9.9 a server that guesses ssh's
+process id can still forge a report, which is realistic in containers. See
+README, "Limits". Details of the changes are below.
+
+### Changes
 
 - JSON report: new first field `schema_version` (`1.0.0`), versioned
   separately from the tool; rules in the README ("Report format versions").
@@ -58,8 +80,9 @@
   that carry ssh's own mark are evidence (shown without it): a random name
   since OpenSSH 10.0, the process id since 8.7. Output of `Match exec`
   commands is no evidence. If lines cannot be attributed (OpenSSH before 8.7,
-  or before 10.0 marks with other process ids), the connection values are `null`, `events` is empty and
-  `termination.reason` is `unknown`, each with a `missing_evidence` entry.
+  or before 10.0 marks with other process ids), the connection values are
+  `null`, `events` is empty and `termination.reason` is `unknown`, each with
+  a `missing_evidence` entry.
   See README, "Limits". Lab: all raw logs recorded again; the expected
   reports differ in evidence line numbers and in the lab addresses of runs
   recorded before the fixed subnet.

@@ -55,9 +55,10 @@
   keeps that entry. v0.1.1 reported `entry_present: false` although ssh
   trusted the key. Lab: scenarios 19/20 (72 expected reports).
 - **Changed values:** the log is recorded with `LogVerbose=*`, and only lines
-  that carry ssh's own process id are evidence (shown without that mark). If
-  lines cannot be attributed (OpenSSH before 8.7, marks with other process
-  ids), the connection values are `null`, `events` is empty and
+  that carry ssh's own mark are evidence (shown without it): a random name
+  since OpenSSH 10.0, the process id since 8.7. Output of `Match exec`
+  commands is no evidence. If lines cannot be attributed (OpenSSH before 8.7,
+  or before 10.0 marks with other process ids), the connection values are `null`, `events` is empty and
   `termination.reason` is `unknown`, each with a `missing_evidence` entry.
   See README, "Limits". Lab: all raw logs recorded again; the expected
   reports differ in evidence line numbers and in the lab addresses of runs
@@ -65,6 +66,14 @@
 - **Changed values:** new `host_key.trust` value `revoked` for a key marked
   `@revoked` in known_hosts. v0.1.1 reported `unknown`, or `null` with
   `StrictHostKeyChecking=no`. Lab: scenarios 22/23 (84 expected reports).
+- **Changed values:** `host_key.trust` is `verified` (and the event
+  `host_key_verified` present) only if the key exchange went on to
+  `SSH2_MSG_NEWKEYS`, i.e. the server proved that it has the key; else `null`.
+  `changed` outranks `verified`. Host certificates are evaluated (were `null`).
+- **Changed values:** if a later key exchange in the same connection used
+  another algorithm, `kex.algorithm` is `null` with a reason.
+- Processes ssh leaves behind (e.g. a `ProxyCommand`) are stopped at the end.
+- The table escapes control characters.
 - Fix: a process that a `ProxyCommand` leaves running no longer turns a
   finished run into `termination.reason = timeout`.
 - Fix: `client.known_hosts_state` with `HostKeyAlias` on a port other than 22

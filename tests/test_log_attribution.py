@@ -9,8 +9,9 @@ from tests.logtags import PID, tag
 G = "hostname host\nport 22\n"
 
 
-def report(lines, g=G, mode="profile", known_hosts="", timed_out=False):
-    run = RunInfo(target="host", profile="default", mode=mode, exit_code=255, timed_out=timed_out)
+def report(lines, g=G, mode="profile", known_hosts="", timed_out=False, **ids):
+    run = RunInfo(target="host", profile="default", mode=mode, exit_code=255, timed_out=timed_out,
+                  **ids)
     return build_report(run, "OpenSSH_10.6p2", g, "\n".join(lines) + "\n", known_hosts)
 
 
@@ -65,6 +66,7 @@ FORGED = {
     "proxy_dialer": "debug1: Executing proxy dialer command: exec nc host 22",
     "proxy_jump": "debug1: Setting implicit ProxyCommand from ProxyJump: ssh jump",
 }
+FORGED["cert_retry"] = "debug1: No matching CA found. Retry with plain key"
 HANDSHAKE = [FORGED[n] for n in ("kex", "host_key_alg", "server_host_key", "host_key_verified",
                                  "newkeys_sent", "newkeys_received")]
 
@@ -190,6 +192,113 @@ class ServerTextTest(unittest.TestCase):
 
 FIELDS = ["server.banner", "kex.algorithm", "kex.completed", "host_key.algorithm",
           "host_key.trust", "events", "termination.reason"]
+
+
+VERIFIED = [tag(FORGED["host_key_verified"])]
+CHANGED = [tag(FORGED["host_key_changed"])]
+
+
+class TrustTest(unittest.TestCase):
+    def test_verified_needs_the_signature(self):
+        # ssh compares the key before it checks the signature (kexgen.c:171,
+        # :232); it sends NEWKEYS only after that (:237).
+        r = report([*START, *BANNER, *KEX, *HOST_KEY, *VERIFIED,
+                    tag("ssh_dispatch_run_fatal: Connection to 192.0.2.10 port 22: incorrect signature",
+                        file="packet.c")])
+        self.assertIsNone(r["host_key"]["trust"])
+        self.assertNotIn("host_key_verified", r["events"])
+        self.assertIn("did not prove", [m["reason"] for m in r["missing_evidence"]
+                                        if m["field"] == "host_key.trust"][0])
+
+    def test_later_exchange_does_not_hide_a_changed_key(self):
+        r = report([*START, *BANNER, *KEX, *HOST_KEY, *CHANGED, *NEWKEYS, *KEX, *HOST_KEY,
+                    *VERIFIED, *NEWKEYS])
+        self.assertEqual(r["host_key"]["trust"], "changed")
+        self.assertNotIn("host_key_verified", r["events"])
+
+    def test_later_exchange_is_no_proof_for_the_first(self):
+        r = report([*START, *BANNER, *KEX, *HOST_KEY, *ADDED, *NEWKEYS, *KEX, *HOST_KEY,
+                    *VERIFIED, *NEWKEYS])
+        self.assertEqual(r["host_key"]["trust"], "unknown")
+
+    def test_changed_key_in_a_later_exchange(self):
+        r = report([*START, *BANNER, *KEX, *HOST_KEY, *VERIFIED, *NEWKEYS, *KEX, *HOST_KEY,
+                    *CHANGED])
+        self.assertEqual(r["host_key"]["trust"], "changed")
+
+    def test_later_exchange_with_another_algorithm(self):
+        r = report([*START, *BANNER, tag(FORGED["kex"]), KEX[1], *HOST_KEY, *VERIFIED, *NEWKEYS,
+                    *KEX, *HOST_KEY, *VERIFIED, *NEWKEYS, *DENIED])
+        self.assertEqual(r["kex"], {"algorithm": None, "pq_class": None, "completed": True})
+        self.assertEqual([m["field"] for m in r["missing_evidence"]], ["kex.algorithm"])
+        self.assertEqual(len(r["evidence"]["kex.algorithm"]), 2)
+
+    def test_later_exchange_with_the_same_algorithm(self):
+        once = [*START, *BANNER, *KEX, *HOST_KEY, *VERIFIED, *NEWKEYS]
+        self.assertEqual(report([*once, *once[len(START + BANNER):], *DENIED]),
+                         report([*once, *[tag("debug2: x")] * 6, *DENIED]))
+
+    CERT = [tag("debug1: Server host certificate: ssh-ed25519-cert-v01@openssh.com SHA256:x, serial 0",
+                file="sshconnect.c")]
+    CERT_OK = [tag("debug1: Host 'host' is known and matches the ED25519-CERT host certificate.")]
+    RETRY = [tag(FORGED["cert_retry"], file="sshconnect.c")]
+
+    def test_certificate(self):
+        for lines, trust in ((self.CERT_OK, "verified"), ([*self.RETRY, *CHANGED], "changed"),
+                             ([tag(FORGED["host_key_revoked"])], "revoked"),
+                             # For another host name: ssh drops the match.
+                             ([*self.CERT_OK, *self.RETRY, *ADDED], "unknown")):
+            with self.subTest(trust=trust):
+                r = report([*START, *BANNER, *KEX, *self.CERT, *lines, *NEWKEYS, *DENIED])
+                self.assertEqual(r["host_key"]["trust"], trust)
+                self.assertEqual("host_key_verified" in r["events"], trust == "verified")
+        r = report([*START, *BANNER, *KEX, *self.CERT, *self.RETRY, *ADDED, *NEWKEYS], mode="observe")
+        self.assertEqual(r["host_key"]["trust"], "not_verified_observe_mode")
+
+
+ID = "0123456789abcdef/ssh"
+
+
+def with_id(lines):
+    return [l.replace("bin=ssh", f"bin={ID}") for l in lines]
+
+
+class OwnLinesTest(unittest.TestCase):
+    """What the runner knows: the argv[0] it gave ssh (in the tag since 10.0)
+    and ssh's process id."""
+    WANT = values(report(sum(ACCEPT_NEW, [])))
+
+    def test_random_name_beats_a_known_process_id(self):
+        s, b, l, a, k, h, w, n, d = (with_id(x) for x in ACCEPT_NEW)
+        forged = [tag(x, pid) for pid in (PID - 1, PID, PID + 1) for x in HANDSHAKE]
+        for log in ([*s, *b, tag("debug1: Remote: x", bin=f"bin={ID}, "), *forged, *l, *a, *k, *h, *w, *n, *d],
+                    [*s, *b, *l, *a, *k, *h, *w, *n, *forged, *d]):
+            self.assertEqual(values(report(log, ssh_name=ID, ssh_pid=PID)), self.WANT)
+
+    def test_process_id_from_the_runner(self):
+        # Before 10.0 the tag has no name.
+        log = [x.replace("bin=ssh, ", "") for x in sum(ACCEPT_NEW, [])]
+        self.assertEqual(values(report(log, ssh_name=ID, ssh_pid=PID)), self.WANT)
+        self.assertIsNone(report(log, ssh_name=ID, ssh_pid=PID + 1)["kex"]["completed"])
+
+    def test_output_of_match_exec(self):
+        # Runs before LogVerbose takes effect, with ssh's stderr
+        # (readconf.c, execute_in_shell()).
+        execs = "debug1: Executing command: 'ssh gw true'"
+        gw = [FORGED["connecting"], FORGED["established"], FORGED["banner"], *HANDSHAKE,
+              FORGED["host_key_changed"], FORGED["connect_failed"], FORGED["auth_denied"]]
+        for name in (ID, None):
+            log = with_id(sum(ACCEPT_NEW, [])) if name else sum(ACCEPT_NEW, [])
+            self.assertEqual(values(report([execs, *gw, *log], ssh_name=name, ssh_pid=PID)), self.WANT)
+        # Without tags nothing tells the two apart.
+        r = report([execs, FORGED["connecting"], FORGED["connect_failed"]])
+        self.assertEqual(r["termination"]["reason"], "unknown")
+        self.assertIsNone(r["target"]["connected_ip"])
+        self.assertIsNone(r["kex"]["completed"])
+
+    def test_line_break_in_the_auth_methods(self):
+        r = report([*sum(ACCEPT_NEW[:-1], []), tag("user@host: Permission denied (publickey,x"), "y)."])
+        self.assertEqual(r["termination"]["reason"], "auth_denied")
 
 
 class RevokedTest(unittest.TestCase):

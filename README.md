@@ -110,7 +110,7 @@ Evidence (ssh -vv log line)
 | `kex.algorithm`, `kex.pq_class` | Selected key exchange (`kex: algorithm:` line) and its class: `hybrid_pq`, `classical` or `unknown`. |
 | `kex.completed` | `SSH2_MSG_NEWKEYS` sent **and** received – the keys from this exchange are in use. `null` (shown as *completion unknown*) when the log cannot say, see `client.proxy`. |
 | `host_key.algorithm`, `host_key.pq_class` | Algorithm the server authenticated itself with in **this** connection. |
-| `host_key.trust` | `verified`, `unknown`, `changed`, `revoked` or `not_verified_observe_mode`. Independent of the algorithm class. `revoked`: the key is marked `@revoked` in known_hosts; with `StrictHostKeyChecking=no` ssh connects anyway. A key listed in a `RevokedHostKeys` file is rejected by ssh and reported as `unknown`. |
+| `host_key.trust` | `verified` (see [Limits](#limits)), `unknown`, `changed`, `revoked` or `not_verified_observe_mode`. Independent of the algorithm class. `revoked`: the key is marked `@revoked` in known_hosts; with `StrictHostKeyChecking=no` ssh connects anyway. A key listed in a `RevokedHostKeys` file is rejected by ssh and reported as `unknown`. |
 | `events` | What was observed, in log order, e.g. `none_auth_accepted`. |
 | `termination` | Why the run ended (`auth_denied`, `host_key_rejected`, `connect_failed`, `timeout`, `not_measured`, `unknown`; for `Unable to negotiate`: `no_kex_match`, `no_host_key_match`, `no_cipher_match`, `no_mac_match`, `no_compression_match`, or `negotiation_failed` for a text pqc-check does not know) and whether the log or pqc-check itself saw it. |
 | `evidence` / `missing_evidence` | Log lines (with line numbers, without the source tag, see [Limits](#limits)) behind each value; values a run could not provide are `null` with a reason. |
@@ -142,7 +142,8 @@ to the format with **Changed values**.
   fixed measurement options first (the first value wins, ssh_config(5)), then
   your profile options.
 - **Leaves nothing running:** `ForkAfterAuthentication=no`, so ssh never forks
-  into the background, even if your profile asks for it.
+  into the background, even if your profile asks for it. ssh runs in its own
+  session; what is left of it at the end (e.g. a `ProxyCommand`) is stopped.
 - **Writes none of your files.** known_hosts is copied into a temporary file
   per run (deleted afterwards); `UpdateHostKeys=no`; `ControlPath=none`, so no
   connection sharing in either direction; `PermitLocalCommand=no`.
@@ -172,13 +173,27 @@ to the format with **Changed values**.
   cases with the `--raw-dir` output (see [Raw data](#raw-data)).
 - **Text the server sends ends up in the same log**, with its line breaks, so
   it can look like lines ssh wrote. pqc-check runs ssh with `LogVerbose=*`,
-  which marks each of ssh's own messages with the source file and ssh's
-  process id, and uses only lines with that mark. This is not proof against
-  forgery: the process id is no secret. A server that guesses it can add
-  lines; that is more likely where ids are small or predictable (containers)
-  or if the server runs on the same machine. If the log has marks with other
-  process ids, the connection values are `null`. The name lists and the
-  version string are what the server claims.
+  which marks each of ssh's own messages, and uses only lines with that mark.
+  How hard the mark is to forge depends on the client:
+  - OpenSSH 10.0 and later: the mark has the name ssh was started with;
+    pqc-check uses a random one per run, which the server does not see.
+  - OpenSSH 8.7 to 9.9: only ssh's process id. A server that guesses it can
+    forge the whole report. In a container the id is often nearly the same
+    for each run, so **do not rely on these clients in a container against a
+    server you do not trust**. If the log has marks with other process ids,
+    the connection values are `null`; a server can cause that on purpose.
+  - Local processes can read both: a server or process on the same machine,
+    and a `ProxyCommand`, which ssh starts itself.
+  - An ssh wrapper script must `exec` ssh; otherwise the process id differs
+    and the connection values are `null`.
+- **`verified` means:** the key matches known_hosts and the server proved that
+  it has the private key (ssh went on to `SSH2_MSG_NEWKEYS`). Without the
+  proof, trust is `null` with a reason. The version string and the name lists
+  are what the server claims.
+- **The first key exchange is reported.** A server that accepts `none` can
+  start another one while ssh stays connected. If that uses another
+  algorithm, `kex.algorithm` is `null` with a reason; `changed` and `revoked`
+  count from any of them.
 - **OpenSSH before 8.7** does not write the process id. pqc-check then reports
   what happened up to the connection (address, `connect_failed`); banner, key
   exchange, host key, trust and events are `null`/empty and

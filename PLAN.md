@@ -48,7 +48,7 @@ Messoptionen (fest, im Bericht ausgewiesen):
 -o IdentityAgent=none
 -o PermitLocalCommand=no        # kein LocalCommand nach evtl. erfolgreicher none-Anmeldung
 -o UpdateHostKeys=no            # keine Schreibzugriffe auf known_hosts
--o LogVerbose=*                 # Quelldatei und PID je Logzeile (ab 8.7): nur eigene Zeilen von ssh zählen
+-o LogVerbose=*                 # Quelldatei und PID je Logzeile (ab 8.7), Zufallsname als argv[0] (ab 10.0): nur eigene Zeilen von ssh zählen
 -o ConnectTimeout=<n>
 ```
 

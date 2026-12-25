@@ -2,10 +2,13 @@
 import io
 import json
 import os
+import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -20,7 +23,7 @@ EXPECTED = ROOT / "lab" / "expected" / "client-10.6p2" / "01-hybrid-default.json
 # UserKnownHostsFile it was given (to prove writes only reach the temp copy).
 FAKE_SSH = textwrap.dedent(f"""\
     #!{sys.executable}
-    import os, subprocess, sys, time
+    import os, re, subprocess, sys, time
     from pathlib import Path
     fx = Path(os.environ["FAKE_FIXTURE"])
     args = sys.argv[1:]
@@ -41,7 +44,10 @@ FAKE_SSH = textwrap.dedent(f"""\
         kh = next(a.split("=", 1)[1] for a in args if a.startswith("UserKnownHostsFile="))
         with open(kh, "a") as f:
             f.write("written-by-ssh ssh-ed25519 AAAA\\n")
-        sys.stderr.write((fx / "ssh-vv.log").read_text().replace("<tmp-known-hosts>", kh))
+        log = (fx / "ssh-vv.log").read_text().replace("<tmp-known-hosts>", kh)
+        # ssh logs its own process id (a wrapper that does not exec: another one).
+        pid = os.environ.get("FAKE_PID", os.getpid())
+        sys.stderr.write(re.sub(r"pid=[0-9]+", f"pid={{pid}}", log))
         sys.stderr.flush()
         time.sleep(float(os.environ.get("FAKE_SLEEP", "0")))
         sys.exit(255)
@@ -66,7 +72,7 @@ class CliTest(unittest.TestCase):
     def tearDown(self):
         for k in self.env:
             os.environ.pop(k, None)
-        for k in ("FAKE_SLEEP", "FAKE_EXTRA_G", "FAKE_G_SLEEP", "FAKE_V_SLEEP", "FAKE_BACKGROUND"):
+        for k in ("FAKE_SLEEP", "FAKE_EXTRA_G", "FAKE_G_SLEEP", "FAKE_V_SLEEP", "FAKE_BACKGROUND", "FAKE_PID"):
             os.environ.pop(k, None)
         self.tmp.cleanup()
 
@@ -129,6 +135,31 @@ class CliTest(unittest.TestCase):
         os.environ["FAKE_BACKGROUND"] = "4"
         rc, r = self.run_cli("--timeout", "3", "--connect-timeout", "1")
         self.assertEqual(r["termination"], {"reason": "auth_denied", "source": "log"})
+
+    def test_nothing_left_running(self):
+        for sleep in ("0", "5"):  # ssh ends by itself; pqc-check stops it
+            with self.subTest(sleep=sleep):
+                os.environ["FAKE_BACKGROUND"] = "47.125"
+                os.environ["FAKE_SLEEP"] = sleep
+                self.run_cli("--timeout", "3", "--connect-timeout", "1")
+                time.sleep(0.2)
+                ps = subprocess.run(["ps", "-axo", "command"], capture_output=True, text=True).stdout \
+                    if shutil.which("ps") else ""
+                self.assertNotIn("sleep 47.125", ps)
+
+    def test_tags_of_another_process(self):
+        os.environ["FAKE_PID"] = "1"
+        rc, r = self.run_cli()
+        self.assertEqual(r["kex"], {"algorithm": None, "pq_class": None, "completed": None})
+        self.assertIsNone(r["host_key"]["trust"])
+
+    def test_control_characters_do_not_reach_the_terminal(self):
+        rc, r = self.run_cli()
+        r["server"]["banner"] = "a\b\x1b[2Jb"
+        r["evidence"]["server.banner"][0]["text"] = "c\rd"
+        out = cli.render_table(r)
+        self.assertEqual([c for c in out if not c.isprintable() and c != "\n"], [])
+        self.assertIn("a\\x08\\x1b[2Jb", out)
 
     def test_proxy_not_measured(self):
         os.environ["FAKE_EXTRA_G"] = "proxyjump jump.example\n"

@@ -29,10 +29,13 @@ PATTERNS = {
     "banner": r"debug1: Remote protocol version (?P<proto>\S+), remote software version (?P<software>.*)",
     "kex": r"debug1: kex: algorithm: (?P<alg>.*)",
     "host_key_alg": r"debug1: kex: host key algorithm: (?P<alg>.*)",
-    "server_host_key": r"debug1: Server host key: .*",
+    "server_host_key": r"debug1: Server host (key|certificate): .*",
     "newkeys_sent": r"debug1: SSH2_MSG_NEWKEYS sent",
     "newkeys_received": r"debug1: SSH2_MSG_NEWKEYS received",
     "host_key_verified": r"debug1: Host '.*' is known and matches the .* host (key|certificate)\.",
+    # The certificate does not count after all, e.g. issued for another name;
+    # ssh may have logged a match before (sshconnect.c:1115, :1120, :1479).
+    "cert_retry": r"debug1: No matching CA found\. Retry with plain key",
     "host_key_changed": r"@\s+WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!\s+@",
     # @revoked in known_hosts; not the RevokedHostKeys option, which logs
     # "Host key ... revoked by file ..." (sshconnect.c:1553).
@@ -46,7 +49,7 @@ PATTERNS = {
     # "ssh: connect to host" is fixed text (sshconnect.c); the resolver error
     # starts with the program name (__progname, ssh.c resolve_host()).
     "connect_failed": r"ssh: connect to host .* port \d+: .*|\S+: Could not resolve hostname .*",
-    "auth_denied": r"(?!debug\d: ).*: Permission denied \(.*\)\.",
+    "auth_denied": r"(?!debug\d: ).*: Permission denied \(.*",
     "none_auth_accepted": r'Authenticated to .* using "none"\.',
     # One per SSH connection, logged after the own version string was sent
     # (kex.c:1324 in 10.6p2, :1260 in 8.9p1).
@@ -62,7 +65,7 @@ _RX = {name: re.compile(p) for name, p in PATTERNS.items()}
 # The source file that logs each line, the same in 8.9p1 and 10.6p2.
 SOURCES = {
     **dict.fromkeys(("connecting", "established", "kh_without_port", "server_host_key",
-                     "host_key_verified", "host_key_changed", "host_key_revoked",
+                     "host_key_verified", "cert_retry", "host_key_changed", "host_key_revoked",
                      "host_key_unknown_strict",
                      "host_key_added", "pq_warning", "proxy_command", "proxy_dialer"),
                     {"sshconnect.c"}),
@@ -80,10 +83,12 @@ SOURCES = {
 # the process id since 8.7 and `bin=` since 10.0:
 # "debug1: kex.c:kex_choose_conf():906 (bin=ssh, pid=4242): kex: algorithm: ..."
 _TAG = re.compile(r"(?P<level>debug[123]: )?(?P<file>[^\s:()]+):[^\s:()]*\(\):\d+ "
-                  r"\((?:bin=.*?, )?pid=(?P<pid>\d+)\): ")
+                  r"\((?:bin=(?P<bin>.*?), )?pid=(?P<pid>\d+)\): ")
 # From here on the log can hold text from outside: the connection stands, or
 # a proxy command (same stderr) was started.
 _CONTACT = re.compile(r"Connection established\.|Local version string |Executing proxy ")
+# ssh runs a `Match exec` command (readconf.c:540).
+_EXEC = "debug1: Executing command: "
 
 NO_MATCH = "(no match)"
 
@@ -107,49 +112,64 @@ class RunInfo:
     mode: str  # "profile" or "observe"
     exit_code: Optional[int]  # None if ssh was not run or was killed
     timed_out: bool
+    # How ssh marks its own log lines, see Log. None: not known (a recorded log).
+    ssh_name: Optional[str] = None  # argv[0] given to ssh
+    ssh_pid: Optional[int] = None
 
 
 class Log:
     """The log lines that ssh itself wrote.
 
-    With `LogVerbose=*` every message starts with a tag that holds ssh's
-    process id, which the server does not know. The id is taken from the first
-    tag before ssh talks to anyone; from there on only lines with that tag
-    count, each only from the source file that logs it (SOURCES). Lines before
-    the first tag are ssh's too: LogVerbose takes effect after the
-    configuration is read, before ssh connects (ssh.c:1378).
+    With `LogVerbose=*` ssh starts every message with a tag. The tag holds
+    argv[0] (since 10.0), a random name the runner chose, and ssh's process id
+    (since 8.7). Only lines with the tag of this ssh count, each only from the
+    source file that logs it (SOURCES).
 
-    `doubt` says why lines after the contact cannot be attributed, else None:
-    a client without such tags, or tags with another process id (a server
-    that tries ids; one of them may be right)."""
+    Lines before the first tag are not evidence: LogVerbose takes effect after
+    the configuration is read (ssh.c:1378), and `Match exec` commands write to
+    the same stderr before that. The one exception is the ProxyJump line,
+    which ssh logs there; it can only take values out of the report.
 
-    def __init__(self, text: str):
+    `doubt` says why the lines after the contact cannot be attributed, else
+    None: no tags, or only the process id to go by and tags with another one
+    (a server that tries ids; one of them may be right)."""
+
+    def __init__(self, text: str, run: Optional[RunInfo] = None):
         # Not splitlines(): that also splits at characters a login banner may
         # contain (U+2028, form feed) and would shift the line numbers.
-        self.raw = [l.rstrip("\r") for l in text.split("\n")]
-        tags = [_TAG.match(l) for l in self.raw]
-        contact = next((i for i, l in enumerate(self.raw) if _CONTACT.search(l)), None)
-        before = len(self.raw) if contact is None else contact + 1
-        first = next((i for i, m in enumerate(tags[:before]) if m), None)
-        self.doubt = None
-        self.lines = []  # (line number, message without tag, source file or None)
+        raw = [l.rstrip("\r") for l in text.split("\n")]
+        tags = [_TAG.match(l) for l in raw]
         self.all_messages = [(m["level"] or "") + l[m.end():] if m else l
-                             for l, m in zip(self.raw, tags)]
-        if first is None:
-            self.lines = [(i, l, None) for i, l in enumerate(self.raw[:before], 1)]
-            if contact is not None:
-                self.doubt = UNTAGGED
-            return
-        pid = tags[first]["pid"]
-        for i, (l, m) in enumerate(zip(self.raw, tags)):
-            if m and m["pid"] == pid:
-                self.lines.append((i + 1, self.all_messages[i], m["file"]))
-            elif m:
+                             for l, m in zip(raw, tags)]
+        name, pid = (run.ssh_name, run.ssh_pid) if run else (None, None)
+        named = name is not None and any(m and m["bin"] == name for m in tags)
+        # Tags from before the contact cannot come from the server.
+        early = [m for m in tags[:len(_until_contact([(0, l, None) for l in raw]))] if m]
+        if not named and pid is None and early:
+            pid = int(early[0]["pid"])  # a recorded log
+        own = [m is not None and (m["bin"] == name if named else int(m["pid"]) == pid)
+               for m in tags]
+        foreign = any(m and not o for m, o in zip(tags, own))
+        lines = [(i, msg, m["file"] if m else None)
+                 for i, (msg, m) in enumerate(zip(self.all_messages, tags), 1)]
+        self.doubt = None
+        if any(own):
+            first = own.index(True) + 1
+            self.lines = [e for e, o in zip(lines, own)
+                          if o or (e[0] < first and _RX["proxy_jump"].fullmatch(e[1]))]
+            if foreign and not named:
                 self.doubt = FOREIGN_TAGS
-            elif i < first:
-                self.lines.append((i + 1, l, None))
-        if self.doubt:
-            self.lines = [e for e in self.lines if e[0] <= before]
+                self.lines = _until_contact(self.lines)
+            return
+        self.lines = _until_contact(lines)
+        if early:
+            self.doubt = FOREIGN_TAGS
+        elif len(self.lines) < len(lines) or any(_EXEC in l for l in raw):
+            self.doubt = UNTAGGED
+        if early or any(_EXEC in l for l in raw):
+            # Nothing is certain, except that there may be a proxy.
+            self.lines = [e for e in self.lines
+                          if any(_RX[n].fullmatch(e[1]) for n in PROXY_LINES)]
 
     def match(self, name, entry):
         _, line, source = entry
@@ -160,13 +180,19 @@ class Log:
     def all(self, name):
         return [(e[0], e[1], m) for e in self.lines if (m := self.match(name, e))]
 
-    def first(self, name):
-        hits = self.all(name)
+    def first(self, name, before=None):
+        """The first line of this kind (before the given line number)."""
+        hits = [h for h in self.all(name) if before is None or h[0] < before]
         return hits[0] if hits else None
 
     def count_anywhere(self, name):
         """Lines of this kind whoever wrote them."""
         return sum(bool(_RX[name].fullmatch(l)) for l in self.all_messages)
+
+
+def _until_contact(lines):
+    contact = next((n for n, (_, l, _) in enumerate(lines) if _CONTACT.search(l)), None)
+    return lines if contact is None else lines[:contact + 1]
 
 
 PROXY_LINES = ("proxy_jump", "proxy_command", "proxy_dialer")
@@ -176,10 +202,13 @@ THROUGH_PROXY = "connected through a proxy"
 NOT_ATTRIBUTABLE = ("proxy in the log: its lines cannot be told apart from "
                     "those of the connection to the target")
 # ... and for a log whose lines cannot be told apart from the server's text.
-UNTAGGED = ("ssh does not mark its own log lines (OpenSSH before 8.7): they cannot be "
-            "told apart from text the server sent")
-FOREIGN_TAGS = ("the log has lines marked with another process id: ssh's own lines "
-                "cannot be told apart from text the server sent")
+UNTAGGED = ("the log has no lines marked with ssh's process id (OpenSSH before 8.7?): "
+            "they cannot be told apart from text the server sent")
+FOREIGN_TAGS = ("the log has lines marked with another process id, possibly sent by the "
+                "server: ssh's own lines cannot be told apart from them")
+UNPROVEN = ("the key matches known_hosts, but the server did not prove that it has the "
+            "private key (no SSH2_MSG_NEWKEYS)")
+OTHER_KEX = "a later key exchange in the same connection used another algorithm"
 
 
 def _proxy_lines(lg: Log):
@@ -229,12 +258,12 @@ def parse_ssh_g(text: str) -> dict:
     return config
 
 
-def found_without_port(log: str) -> bool:
+def found_without_port(log: str, run: Optional[RunInfo] = None) -> bool:
     """ssh found the host key under the name without the port: its second
     lookup on a port other than 22 when nothing is recorded with the port
     (sshconnect.c:1181-1192). `checking without port identifier` alone only
     means the lookup ran. Not if the line may come from a proxy's ssh."""
-    lg = Log(log)
+    lg = Log(log, run)
     return lg.first("kh_without_port") is not None and _open_reason(lg) is None
 
 
@@ -265,7 +294,7 @@ def _ev(hit):
 
 def build_report(run: RunInfo, ssh_v: str, ssh_g: str, log: str, known_hosts: str) -> dict:
     g = parse_ssh_g(ssh_g)
-    lg = Log(log)
+    lg = Log(log, run)
     evidence = {}
     missing = []
 
@@ -288,7 +317,7 @@ def build_report(run: RunInfo, ssh_v: str, ssh_g: str, log: str, known_hosts: st
         connected_ip = hit[0][2]["ip"]
         add("target.connected_ip", list(hit))
     else:
-        missing.append({"field": "target.connected_ip", "reason": "no connection established"})
+        missing.append({"field": "target.connected_ip", "reason": lg.doubt or "no connection established"})
 
     if reason := _open_reason(lg):
         missing += [{"field": f, "reason": reason} for f in (
@@ -304,23 +333,31 @@ def build_report(run: RunInfo, ssh_v: str, ssh_g: str, log: str, known_hosts: st
         banner = hit[2]["software"]
         add("server.banner", [hit])
 
-    # Key exchange.
+    # Key exchange. The values are those of the first one; a server that
+    # accepts `none` can start another while ssh stays connected.
     kex_alg = None
-    if hit := lg.first("kex"):
+    kexes = lg.all("kex")
+    second = _second_exchange(lg)
+    if kexes:
+        hit = kexes[0]
         add("kex.algorithm", [hit])
-        if hit[2]["alg"] != NO_MATCH:
+        other = next((h for h in kexes if h[2]["alg"] != hit[2]["alg"]), None)
+        if other:
+            add("kex.algorithm", [other])
+            missing.append({"field": "kex.algorithm", "reason": OTHER_KEX})
+        elif hit[2]["alg"] != NO_MATCH:
             kex_alg = hit[2]["alg"]
     else:
         missing.append({"field": "kex.algorithm", "reason": "no key exchange started"})
 
-    sent, received = lg.first("newkeys_sent"), lg.first("newkeys_received")
+    sent, received = lg.first("newkeys_sent", second), lg.first("newkeys_received", second)
     completed = bool(sent and received)
     if completed:
         add("kex.completed", [sent, received])
 
     # Host key. "(no match)": no algorithm in common; the line is the evidence.
     host_key_alg = None
-    if hit := lg.first("host_key_alg"):
+    if hit := lg.first("host_key_alg", second):
         add("host_key.algorithm", [hit])
         if hit[2]["alg"] != NO_MATCH:
             host_key_alg = hit[2]["alg"]
@@ -374,6 +411,25 @@ def _report(run, ssh_v, g, ssh_g, known_hosts, proxy, evidence, missing, termina
     }
 
 
+def _second_exchange(lg):
+    """Line number where a second key exchange starts, or None."""
+    kexes = lg.all("kex")
+    return kexes[1][0] if len(kexes) > 1 else None
+
+
+def _verified(lg):
+    """The line that says the host key is known, if it counts: from the first
+    key exchange, not a certificate ssh then dropped, and followed by NEWKEYS.
+    ssh looks the key up before it checks the server's signature, and sends
+    NEWKEYS only after that (kexgen.c:171, :232, :237; kexgexc.c the same)."""
+    second = _second_exchange(lg)
+    retry = lg.first("cert_retry", second)
+    hits = [h for h in lg.all("host_key_verified")
+            if (second is None or h[0] < second) and (retry is None or h[0] > retry[0])]
+    sent = lg.first("newkeys_sent", second)
+    return hits[0] if hits and sent and sent[0] > hits[0][0] else None
+
+
 def _trust(run, lg, add, missing):
     if not lg.first("server_host_key"):
         missing.append({"field": "host_key.trust", "reason": "no host key received"})
@@ -386,12 +442,13 @@ def _trust(run, lg, add, missing):
         # With StrictHostKeyChecking=no ssh goes on (sshconnect.c:1299-1305).
         add("host_key.trust", [hit] + lg.all("host_key_verification_failed"))
         return "revoked"
-    if hit := lg.first("host_key_verified"):
-        add("host_key.trust", [hit])
-        return "verified"
+    # Before "verified": it stays true whatever a later key exchange shows.
     if hit := lg.first("host_key_changed"):
         add("host_key.trust", [hit] + lg.all("host_key_verification_failed"))
         return "changed"
+    if hit := _verified(lg):
+        add("host_key.trust", [hit])
+        return "verified"
     if failed := lg.all("host_key_verification_failed"):
         # A rejection may come without a reason line (BatchMode with
         # StrictHostKeyChecking=ask). Unknown = no matching key was found.
@@ -402,7 +459,8 @@ def _trust(run, lg, add, missing):
         # accept-new in the profile: key was not known before this run.
         add("host_key.trust", added)
         return "unknown"
-    missing.append({"field": "host_key.trust", "reason": "no host key verification result"})
+    missing.append({"field": "host_key.trust", "reason": UNPROVEN if lg.first("host_key_verified")
+                    else "no host key verification result"})
     return None
 
 
@@ -436,6 +494,7 @@ def _termination(run, lg, add):
 def _events(run, lg):
     """Observed events, each once, in log order."""
     found = []
+    verified = _verified(lg)
     for entry in lg.lines:
         def is_(name):
             return lg.match(name, entry)
@@ -444,7 +503,7 @@ def _events(run, lg):
             name = "kex_no_match" if m["alg"] == NO_MATCH else "kex_selected"
         elif (m := is_("host_key_alg")) and m["alg"] == NO_MATCH:
             name = "host_key_no_match"
-        elif is_("host_key_verified"):
+        elif verified and entry[0] == verified[0]:
             name = "host_key_verified"
         elif is_("host_key_added"):
             name = "host_key_added_observe" if run.mode == "observe" else "host_key_added"

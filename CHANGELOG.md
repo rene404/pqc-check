@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- CI: unit tests on Python 3.10 and 3.15 (GitHub Actions); the Docker lab is
+  not part of it.
+
 ## 0.1.2 – 2026-12-25
 
 ### Security

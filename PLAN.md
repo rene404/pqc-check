@@ -79,7 +79,7 @@ angeboten.“
 
 | Feld | Bedeutung |
 |---|---|
-| `timestamp`, `target.host/port/resolved_ip` | Ziel und Zeitpunkt |
+| `timestamp`, `target.host/port/connected_ip` | Ziel und Zeitpunkt |
 | `client.version`, `client.profile`, `client.effective_kexalgorithms` | aus `ssh -V`, `ssh -G` |
 | `client.known_hosts_state` | Eintrag für Ziel vorhanden? welche Typen? (beeinflusst Host-Key-Wahl) |
 | `client.proxy` | ProxyJump/ProxyCommand erkannt ⇒ `proxy_detected`, nicht vermessen |

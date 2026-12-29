@@ -12,7 +12,9 @@ pqc-check runs your own `ssh` client against a host you name. It promises
 A way to break one of these promises – for example an option or
 configuration that makes the measurement write to your known_hosts, offer a
 key or leave an ssh process behind – is a security issue. So is a report
-that classifies a classical algorithm as post-quantum.
+that classifies a classical algorithm as post-quantum, or that shows a host
+key as `verified` although it does not match known_hosts or the server did
+not prove that it has the private key.
 
 Weaknesses in OpenSSH itself belong to the
 [OpenSSH project](https://www.openssh.com/security.html).

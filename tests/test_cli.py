@@ -101,7 +101,7 @@ class CliTest(unittest.TestCase):
         rc, r = self.run_cli()
         self.assertEqual(rc, 0)
         self.assertEqual(next(iter(r)), "schema_version")
-        self.assertEqual(r["schema_version"], "1.0.0")
+        self.assertEqual(r["schema_version"], "1.0.1")
 
     def test_user_known_hosts_never_written(self):
         before = self.user_kh.read_bytes()

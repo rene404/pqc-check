@@ -11,7 +11,7 @@ from .parser import build_report, found_without_port, known_hosts_names
 
 # Version of the JSON report format, independent of the tool version.
 # See README "Report format versions".
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.0.1"
 
 
 def full_report(m: Measurement, raw_dir) -> dict:

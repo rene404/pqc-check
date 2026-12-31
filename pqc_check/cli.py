@@ -11,7 +11,7 @@ from .parser import build_report, found_without_port, known_hosts_names
 
 # Version of the JSON report format, independent of the tool version.
 # See README "Report format versions".
-SCHEMA_VERSION = "1.0.1"
+SCHEMA_VERSION = "1.1.0"
 
 
 def full_report(m: Measurement, raw_dir) -> dict:
@@ -69,6 +69,17 @@ def save_raw(m: Measurement, report: dict, raw_dir: Path) -> None:
 _COMPLETED = {True: "completed", False: "not completed", None: "completion unknown"}
 
 
+# client.forgeable_by in words. No value means "protected": see README, "Limits".
+_FORGEABLE_BY = {
+    "local_processes": "local processes (README, Limits)",
+    "server_or_local_processes": "WARNING: a server that guesses ssh's process id (easy in containers), "
+                                 "and local processes; use OpenSSH 10.0 or later (README, Limits)",
+    "not_attributable": "connection values not reported: OpenSSH before 8.7 does not mark its log lines",
+    "unknown": "WARNING: unknown; do not rely on this report against a server you do not trust",
+    None: "–",
+}
+
+
 def _v(value):
     return "–" if value is None else str(value)
 
@@ -85,6 +96,7 @@ def render_table(r: dict) -> str:
     rows = [
         ("Target", f"{t['host']}:{t['port']}" + (f" ({t['connected_ip']})" if t["connected_ip"] else "")),
         ("Client", f"{_v(c['version'])}, profile {c['profile']}, mode {c['mode']}"),
+        ("Forgeable by", _FORGEABLE_BY[c["forgeable_by"]]),
         ("Server", _v(r["server"]["banner"])),
         ("Key exchange", f"{_v(k['algorithm'])}  [{_v(k['pq_class'])}]  "
                          f"{_COMPLETED[k['completed']]}"),

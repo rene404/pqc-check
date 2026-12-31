@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- JSON report: new field `client.forgeable_by`: who could still forge the
+  report with this ssh client (`local_processes`, `server_or_local_processes`,
+  `not_attributable`, `unknown`, or `null` if no connection was tried). The
+  table shows it as *Forgeable by*, with a warning for OpenSSH 8.7 to 9.9 and
+  unknown clients. The limits themselves are not new, see README, "Limits".
+  `schema_version` is `1.1.0`. Other values and exit codes are unchanged.
+
 ## 0.1.3 – 2026-12-31
 
 ### Security

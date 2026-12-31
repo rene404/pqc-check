@@ -78,6 +78,7 @@ pqc-check ssh  2026-12-03T14:06:31Z
 
 Target         lab-hybrid:22 (172.30.0.5)
 Client         OpenSSH_9.9p2, profile default, mode profile
+Forgeable by   WARNING: a server that guesses ssh's process id (easy in containers), and local processes; use OpenSSH 10.0 or later (README, Limits)
 Server         OpenSSH_10.6
 Key exchange   sntrup761x25519-sha512  [hybrid_pq]  completed
 Host key       ssh-ed25519  [classical]  trust: verified
@@ -105,6 +106,7 @@ Evidence (ssh -vv log line)
 | Field | Meaning |
 |---|---|
 | `target.connected_ip` | Address ssh connected to: the last `Connecting to` line before `Connection established.` (ssh tries the addresses of a name in turn). `null` if no connection was made. IPv6 is covered by parser tests only; the lab has no IPv6. |
+| `client.forgeable_by` | Who could still forge this report, see [Limits](#limits). `local_processes`: OpenSSH 10.0 and later, and the random name was in the log. `server_or_local_processes`: 8.7 to 9.9, only the process id marks ssh's lines. `not_attributable`: before 8.7, the connection values are `null`. `unknown`: not OpenSSH, or ssh's own lines were not found; treat it like a server that can forge the report. `null`: no connection was tried. |
 | `client.known_hosts_state` | Key types recorded in the copy of your known_hosts for the names ssh looks up: `HostKeyAlias`, else the host name, as `[host]:port` on a port other than 22. On such a port ssh also accepts an entry without the port if nothing is recorded with it and the key matches; that name counts only when the log shows it (`found matching key w/out port`, the evidence). |
 | `client.proxy` | `proxy_detected` if `ssh -G` shows a `ProxyJump`/`ProxyCommand` (then nothing is measured, `termination.reason = not_measured`) or if the log shows that ssh used a proxy anyway (evidence: `Executing proxy command:`, `Executing proxy dialer command:` or `Setting implicit ProxyCommand from ProxyJump:`). Through a proxy `target.connected_ip` is `null`. See [Limits](#limits). |
 | `kex.algorithm`, `kex.pq_class` | Selected key exchange (`kex: algorithm:` line) and its class: `hybrid_pq`, `classical` or `unknown`. |
@@ -131,7 +133,7 @@ of a post-quantum and a classical scheme, as used by OpenSSH.
 
 New values can break code that expects only the values it knows: treat an
 unknown value as unknown, not as an error. Reports without `schema_version`
-come from 0.1.0/0.1.1 (legacy). `1.0.1` (0.1.3) is a parser fix. The [CHANGELOG](CHANGELOG.md) marks changes
+come from 0.1.0/0.1.1 (legacy). `1.0.1` (0.1.3) is a parser fix. `1.1.0` added `client.forgeable_by`. The [CHANGELOG](CHANGELOG.md) marks changes
 to the format with **Changed values**.
 
 ## What it does to your system
@@ -174,7 +176,8 @@ to the format with **Changed values**.
 - **Text the server sends ends up in the same log**, with its line breaks, so
   it can look like lines ssh wrote. pqc-check runs ssh with `LogVerbose=*`,
   which marks each of ssh's own messages, and uses only lines with that mark.
-  How hard the mark is to forge depends on the client:
+  How hard the mark is to forge depends on the client; `client.forgeable_by`
+  in the report says which case applies:
   - OpenSSH 10.0 and later: the mark has the name ssh was started with;
     pqc-check uses a random one per run, which the server does not see. Name
     and process id must both be right.

@@ -101,7 +101,17 @@ class CliTest(unittest.TestCase):
         rc, r = self.run_cli()
         self.assertEqual(rc, 0)
         self.assertEqual(next(iter(r)), "schema_version")
-        self.assertEqual(r["schema_version"], "1.0.1")
+        self.assertEqual(r["schema_version"], "1.1.0")
+
+    def test_forgeable_by(self):
+        for ssh_v, want in (("OpenSSH_8.4p1", "not_attributable"),
+                            ("OpenSSH_9.9p2", "server_or_local_processes"),
+                            ("OpenSSH_10.6p2", "unknown"),  # the fake cannot log the name
+                            ("something else", "unknown")):
+            with self.subTest(ssh_v):
+                os.environ["FAKE_V"] = ssh_v
+                rc, r = self.run_cli()
+                self.assertEqual((rc, r["client"]["forgeable_by"]), (0, want))
 
     def test_user_known_hosts_never_written(self):
         before = self.user_kh.read_bytes()
@@ -198,6 +208,7 @@ class CliTest(unittest.TestCase):
         rc, r = self.run_cli()
         self.assertEqual(r["client"]["proxy"], "proxy_detected")
         self.assertEqual(r["termination"]["reason"], "not_measured")
+        self.assertIsNone(r["client"]["forgeable_by"])
         self.assertFalse(any(c[0] == "-vv" for c in self.calls()))
 
     def test_proxy_only_in_log(self):

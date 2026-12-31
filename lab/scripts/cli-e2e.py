@@ -16,7 +16,8 @@ from pathlib import Path
 LAB = Path(__file__).resolve().parents[1]
 ROOT = LAB.parent
 VERSION = os.environ.get("CLIENT_VERSION", "10.6p2")
-CORE = [("target", "host"), ("target", "port"), ("client", "version"), ("client", "profile"),
+CORE = [("target", "host"), ("target", "port"), ("client", "version"),
+        ("client", "forgeable_by"), ("client", "profile"),
         ("client", "mode"), ("client", "effective_kexalgorithms"),
         ("client", "strict_host_key_checking"), ("client", "known_hosts_state"),
         ("client", "proxy"), ("server", "banner"), ("kex",), ("host_key",), ("user_auth",),

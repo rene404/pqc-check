@@ -200,7 +200,10 @@ to the format with **Changed values**.
   what happened up to the connection (address, `connect_failed`); banner, key
   exchange, host key, trust and events are `null`/empty and
   `termination.reason` is `unknown` (or `timeout`), each listed under
-  `missing_evidence`.
+  `missing_evidence`. Lines that look marked are ignored: they are not ssh's.
+- **A client whose version pqc-check does not recognise** must have the random
+  name in its marks, like OpenSSH 10.0 and later; else the values are `null`
+  as before 8.7.
 - **Builds differ.** A build without GSSAPI prints
   `Unsupported option "gssapiauthentication"`; this is expected and harmless.
 - **A proxy `ssh -G` does not show.** `Match exec` can decide differently

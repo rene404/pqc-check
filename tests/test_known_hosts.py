@@ -212,9 +212,9 @@ class WithoutPortTest(unittest.TestCase):
     def test_export_keeps_the_entry_found_without_port(self):
         g = "hostname lab\nport 2222\n"
         text = f"lab ssh-ed25519 {KEY}\nother ssh-ed25519 {KEY}\n"
-        names = known_hosts_names(g, "lab", without_port=found_without_port(tag(FOUND) + "\n"))
+        names = known_hosts_names(g, "lab", without_port=found_without_port(tag(FOUND) + "\n", "OpenSSH_10.6p2"))
         self.assertEqual(entries_for(text, names), f"lab ssh-ed25519 {KEY}\n")
-        names = known_hosts_names(g, "lab", without_port=found_without_port(tag(CHECKING) + "\n"))
+        names = known_hosts_names(g, "lab", without_port=found_without_port(tag(CHECKING) + "\n", "OpenSSH_10.6p2"))
         self.assertEqual(entries_for(text, names), "")
 
 

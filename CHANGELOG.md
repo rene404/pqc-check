@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Security
+
+Affects 0.1.2 with OpenSSH clients before 8.7 and with clients whose version
+pqc-check does not recognise. **Update, and measure again where a report
+matters.**
+
+- A server that guessed ssh's process id could forge the whole report,
+  including `hybrid_pq` and `verified`, although 0.1.2 promised `null` for
+  these clients: marked lines were accepted from clients that do not write
+  such marks. What a mark must have now depends on the client version: before
+  8.7 no line counts as marked; from 10.0 on, and for an unknown version, the
+  random name is always required.
+
+The limit for OpenSSH 8.7 to 9.9 remains, see README, "Limits".
+
+### Changes
+
 - CI: unit tests on Python 3.10 and 3.15 (GitHub Actions); the Docker lab is
   not part of it. A run that finds no tests fails. The package is installed
   in a new environment and `pqc-check --version` started from there.

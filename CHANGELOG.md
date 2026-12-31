@@ -5,6 +5,8 @@
 - CI: unit tests on Python 3.10 and 3.15 (GitHub Actions); the Docker lab is
   not part of it. A run that finds no tests fails. The package is installed
   in a new environment and `pqc-check --version` started from there.
+- `SECURITY.md`: a report that wrongly shows a host key as `verified` is a
+  security issue; known limits are in the README.
 
 ## 0.1.2 – 2026-12-25
 

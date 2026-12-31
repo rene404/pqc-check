@@ -137,6 +137,12 @@ DEFAULT_KEX = {"10.6p2": "mlkem768x25519-sha256", "9.9p2": "sntrup761x25519-sha5
                "ubuntu-24.04": "sntrup761x25519-sha512@openssh.com",
                "ubuntu-22.04": "curve25519-sha256"}
 VERSIONS = list(DEFAULT_KEX)
+# Who could still forge the report (README, "Limits"): since OpenSSH 10.0 ssh's
+# log lines carry a name the server does not see, before that the process id.
+FORGEABLE_BY = {"10.6p2": "local_processes",
+                "9.9p2": "server_or_local_processes",
+                "ubuntu-24.04": "server_or_local_processes",
+                "ubuntu-22.04": "server_or_local_processes"}
 EVENT_EVIDENCE = {
     "kex_selected": ["kex_selected"], "kex_no_match": ["kex_no_match", "unable_negotiate"],
     "host_key_no_match": ["host_key_no_match", "unable_negotiate"],
@@ -364,6 +370,7 @@ def build(v, sid, spec):
         "target": {"host": target, "port": int(G["port"]), "connected_ip": connected_ip},
         "client": {
             "version": (run / "ssh-V.txt").read_text().split(",")[0].strip(),
+            "forgeable_by": FORGEABLE_BY[v],
             "profile": R["profile"],
             "mode": R["mode"],
             "effective_kexalgorithms": G["kexalgorithms"].split(","),

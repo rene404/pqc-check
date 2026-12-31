@@ -21,6 +21,7 @@ expectations.
   an event with evidence that is not listed).
 - Values the run could not provide are `null` and listed under
   `missing_evidence` with a reason.
+- `client.forgeable_by` is set by hand per client version (`FORGEABLE_BY`).
 - Configuration values come from `ssh-G.txt` unchanged (keys matched
   case-insensitively), run metadata from `run.txt`.
 

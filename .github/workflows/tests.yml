@@ -1,5 +1,5 @@
-# Unit tests only (parser, CLI with a fake ssh, known_hosts). The Docker lab
-# is not part of CI.
+# Unit tests (parser, CLI with a fake ssh, known_hosts) and an installation
+# check. The Docker lab is not part of CI.
 name: tests
 
 on:
@@ -26,4 +26,17 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
-      - run: python -m unittest discover -s tests -t . -v
+      # Before 3.12 unittest exits with 0 when it finds no tests.
+      - name: Tests are found
+        run: |
+          python -c "import sys, unittest; n = unittest.defaultTestLoader.discover('tests', top_level_dir='.').countTestCases(); print(n, 'tests found'); sys.exit(n == 0)"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t . -v
+      # In a new environment and outside the source tree, so that the installed
+      # package is what runs.
+      - name: Install and start the command
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install .
+          cd "$RUNNER_TEMP"
+          venv/bin/pqc-check --version

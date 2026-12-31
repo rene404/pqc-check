@@ -3,7 +3,8 @@
 ## Unreleased
 
 - CI: unit tests on Python 3.10 and 3.15 (GitHub Actions); the Docker lab is
-  not part of it.
+  not part of it. A run that finds no tests fails. The package is installed
+  in a new environment and `pqc-check --version` started from there.
 
 ## 0.1.2 – 2026-12-25
 

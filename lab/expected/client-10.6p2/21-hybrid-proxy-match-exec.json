@@ -11,6 +11,7 @@
   },
   "client": {
     "version": "OpenSSH_10.6p2",
+    "forgeable_by": "local_processes",
     "profile": "proxy-match-exec",
     "mode": "profile",
     "effective_kexalgorithms": [

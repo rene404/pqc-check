@@ -11,6 +11,7 @@
   },
   "client": {
     "version": "OpenSSH_9.6p1 Ubuntu-3ubuntu13.20",
+    "forgeable_by": "server_or_local_processes",
     "profile": "changed-strict",
     "mode": "profile",
     "effective_kexalgorithms": [

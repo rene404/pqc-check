@@ -19,8 +19,8 @@ def report(lines, g=G, mode="profile", known_hosts="", timed_out=False, ssh_v="O
 
 def values(r):
     """The report without the line numbers, which move with inserted text,
-    and without the client version."""
-    return {**r, "client": {**r["client"], "version": None}, "evidence": {f: [e["text"] for e in v] for f, v in r["evidence"].items()}}
+    and without the client version and what it means for the marks."""
+    return {**r, "client": {**r["client"], "version": None, "forgeable_by": None}, "evidence": {f: [e["text"] for e in v] for f, v in r["evidence"].items()}}
 
 
 START = ["debug1: OpenSSH_10.6p2, OpenSSL 3.5.9 29 Sep 2026",

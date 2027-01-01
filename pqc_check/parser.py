@@ -134,7 +134,8 @@ class Log:
     With `LogVerbose=*` ssh starts every message with a tag. The tag holds
     argv[0] (since 10.0), a random name the runner chose, and ssh's process id
     (since 8.7); both must be right. Only lines with that tag count, each only from the
-    source file that logs it (SOURCES).
+    source file that logs it (SOURCES). `mark` says what ssh's lines were
+    recognised by: "name" (and process id), "pid" (only that) or None (not found).
 
     What a tag must have depends on the client (`ssh -V`), not on the log: a
     client before 8.7 writes no such tags, so any in its log are not ssh's.
@@ -176,6 +177,7 @@ class Log:
         lines = [(i, msg, m["file"] if m else None)
                  for i, (msg, m) in enumerate(zip(self.all_messages, tags), 1)]
         self.doubt = None
+        self.mark = ("name" if named else "pid") if any(own) else None
         if any(own):
             first = own.index(True) + 1
             self.lines = [e for e, o in zip(lines, own)
@@ -310,6 +312,21 @@ def known_hosts_names(ssh_g: str, target: str, ip: Optional[str] = None,
     return names
 
 
+def _forgeable_by(run: RunInfo, ssh_v: str, lg: Log, log: str) -> Optional[str]:
+    """Who could still make this report say something else (README, Limits).
+    None: no connection was tried. Never better than what the log shows: the
+    version alone does not prove that ssh's own lines were found (a wrapper,
+    a build that logs differently)."""
+    if not log and run.ssh_name is None:
+        return None
+    version = openssh_version(ssh_v)
+    if version is not None and version < LOG_TAG_SINCE:
+        return "not_attributable"
+    if version is None or lg.mark is None:
+        return "unknown"
+    return "local_processes" if version >= LOG_NAME_SINCE else "server_or_local_processes"
+
+
 def _ev(hit):
     line_no, text, _ = hit
     return {"line": line_no, "text": text}
@@ -318,6 +335,7 @@ def _ev(hit):
 def build_report(run: RunInfo, ssh_v: str, ssh_g: str, log: str, known_hosts: str) -> dict:
     g = parse_ssh_g(ssh_g)
     lg = Log(log, ssh_v, run)
+    forgeable_by = _forgeable_by(run, ssh_v, lg, log)
     evidence = {}
     missing = []
 
@@ -348,7 +366,7 @@ def build_report(run: RunInfo, ssh_v: str, ssh_g: str, log: str, known_hosts: st
             "host_key.trust", "events", *([] if run.timed_out else ["termination.reason"]))]
         return _report(run, ssh_v, g, ssh_g, known_hosts, proxy, evidence, missing,
                        termination=_timeout(run) or {"reason": "unknown", "source": "log"},
-                       connected_ip=connected_ip)
+                       connected_ip=connected_ip, forgeable_by=forgeable_by)
 
     # Server banner.
     banner = None
@@ -402,12 +420,13 @@ def build_report(run: RunInfo, ssh_v: str, ssh_g: str, log: str, known_hosts: st
     return _report(run, ssh_v, g, ssh_g, known_hosts, proxy, evidence, missing,
                    termination, without_port=bool(without_port), connected_ip=connected_ip,
                    banner=banner, kex_alg=kex_alg, completed=completed,
-                   host_key_alg=host_key_alg, trust=trust, events=_events(run, lg))
+                   host_key_alg=host_key_alg, trust=trust, events=_events(run, lg),
+                   forgeable_by=forgeable_by)
 
 
 def _report(run, ssh_v, g, ssh_g, known_hosts, proxy, evidence, missing, termination,
             without_port=False, connected_ip=None, banner=None, kex_alg=None,
-            completed=None, host_key_alg=None, trust=None, events=()):
+            completed=None, host_key_alg=None, trust=None, events=(), forgeable_by=None):
     """The report; values not given stay null (completed: unknown)."""
     kh_names = known_hosts_names(ssh_g, run.target, without_port=without_port)
     kh_types = sorted({t for name in kh_names for t in key_types_for(known_hosts, name)})
@@ -415,6 +434,7 @@ def _report(run, ssh_v, g, ssh_g, known_hosts, proxy, evidence, missing, termina
         "target": {"host": run.target, "port": int(g.get("port", "22")), "connected_ip": connected_ip},
         "client": {
             "version": ssh_v.strip().split(",")[0].strip() or None,
+            "forgeable_by": forgeable_by,
             "profile": run.profile,
             "mode": run.mode,
             "effective_kexalgorithms": g["kexalgorithms"].split(",") if "kexalgorithms" in g else [],

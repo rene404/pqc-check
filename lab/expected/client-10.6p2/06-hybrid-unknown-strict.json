@@ -11,6 +11,7 @@
   },
   "client": {
     "version": "OpenSSH_10.6p2",
+    "forgeable_by": "local_processes",
     "profile": "unknown-strict",
     "mode": "profile",
     "effective_kexalgorithms": [

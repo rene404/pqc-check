@@ -6,7 +6,6 @@ the profile options, then the destination. The user's files are never
 written: known_hosts is copied into a fresh temporary file per run.
 """
 import os
-import re
 import secrets
 import shutil
 import signal
@@ -18,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional
 
-from .parser import RunInfo, parse_ssh_g
+from .parser import LOG_TAG_SINCE, RunInfo, openssh_version, parse_ssh_g
 
 TMP_KNOWN_HOSTS = "<tmp-known-hosts>"
 
@@ -32,19 +31,6 @@ NOTE = ("A new connection is measured with the given client profile; existing "
 # they turn off, so leaving them out there is safe.
 FORK_OPTION_SINCE = (8, 7)              # ForkAfterAuthentication
 KNOWN_HOSTS_COMMAND_SINCE = (8, 5)      # KnownHostsCommand
-
-# LogVerbose exists since 8.5, but only since 8.7 does it mark each message
-# with the process id (log.c), which is what the parser needs to tell ssh's
-# own lines from text the server sent. Without it the parser reports the
-# connection values as null.
-LOG_TAG_SINCE = (8, 7)
-
-
-def openssh_version(ssh_v: str) -> Optional[tuple]:
-    """(major, minor) from `ssh -V`, None if it is not OpenSSH."""
-    # Win32-OpenSSH prints "OpenSSH_for_Windows_8.1p1, LibreSSL ...".
-    m = re.search(r"OpenSSH_(?:for_Windows_)?(\d+)\.(\d+)", ssh_v)
-    return (int(m[1]), int(m[2])) if m else None
 
 
 def _supports(version, since) -> bool:

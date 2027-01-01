@@ -1,10 +1,33 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 – 2026-12-31
 
+### Security
+
+Affects 0.1.2 with OpenSSH clients before 8.7 and with clients whose version
+pqc-check does not recognise. **Update, and measure again where a report
+matters.**
+
+- A server that guessed ssh's process id could forge the whole report,
+  including `hybrid_pq` and `verified`, although the README of 0.1.2 promised
+  `null` for clients before 8.7: marked lines were accepted from clients that
+  do not write such marks. What a mark must have now depends on the client version: before
+  8.7 no line counts as marked; from 10.0 on, and for an unknown version, the
+  random name is always required.
+
+The limit for OpenSSH 8.7 to 9.9 remains, see README, "Limits".
+
+### Changes
+
+- **Changed values:** with OpenSSH before 8.7 the connection values are always
+  `null`, also if the log has lines that look marked. With a client whose
+  version pqc-check does not recognise they are `null` unless the marks have
+  the random name; 0.1.2 accepted the process id alone, so honest runs with
+  such a client can now give `null` too. `schema_version` is `1.0.1`.
 - CI: unit tests on Python 3.10 and 3.15 (GitHub Actions); the Docker lab is
   not part of it. A run that finds no tests fails. The package is installed
-  in a new environment and `pqc-check --version` started from there.
+  in a new environment and its `pqc-check --version` run outside the source
+  tree.
 - `SECURITY.md`: a report that wrongly shows a host key as `verified` is a
   security issue; known limits are in the README.
 

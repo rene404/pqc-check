@@ -1,6 +1,6 @@
 # pqc-check – Plan v0.1 (nur SSH)
 
-Stand: 2026-12-25. Status: **v0.1.2 veröffentlicht (Tag `v0.1.2`, Repo
+Stand: 2026-12-31. Status: **v0.1.3 veröffentlicht (Tag `v0.1.3`, Repo
 öffentlich).** Labor mit 23 Szenarien (Server 10.6p2, Clients 10.6p2 und 9.9p2
 aus dem Quellcode, Ubuntu 22.04 und 24.04 als Distributionspakete),
 84 freigegebene erwartete Berichte, Parser und CLI geprüft (offline und live

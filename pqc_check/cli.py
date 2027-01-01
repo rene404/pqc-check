@@ -11,7 +11,7 @@ from .parser import build_report, found_without_port, known_hosts_names
 
 # Version of the JSON report format, independent of the tool version.
 # See README "Report format versions".
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.0.1"
 
 
 def full_report(m: Measurement, raw_dir) -> dict:
@@ -37,7 +37,7 @@ def save_raw(m: Measurement, report: dict, raw_dir: Path) -> None:
     removed again and the error is raised. known_hosts is reduced to the
     lines for the target; the measurement itself used the full copy."""
     names = known_hosts_names(m.ssh_g, m.run.target, report["target"]["connected_ip"],
-                              without_port=found_without_port(m.log, m.run))
+                              without_port=found_without_port(m.log, m.ssh_v, m.run))
     files = {
         "args.txt": "\n".join(m.args) + "\n",
         "ssh-V.txt": m.ssh_v,

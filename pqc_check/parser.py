@@ -84,6 +84,10 @@ SOURCES = {
 # "debug1: kex.c:kex_choose_conf():906 (bin=ssh, pid=4242): kex: algorithm: ..."
 _TAG = re.compile(r"(?P<level>debug[123]: )?(?P<file>[^\s:()]+):[^\s:()]*\(\):\d+ "
                   r"\((?:bin=(?P<bin>.*?), )?pid=(?P<pid>\d+)\): ")
+# LogVerbose exists since 8.5, but only since 8.7 does it mark each message
+# with the process id, since 10.0 also with argv[0] (log.c).
+LOG_TAG_SINCE = (8, 7)
+LOG_NAME_SINCE = (10, 0)
 # From here on the log can hold text from outside: the connection stands, or
 # a proxy command (same stderr) was started.
 _CONTACT = re.compile(r"Connection established\.|Local version string |Executing proxy ")
@@ -117,6 +121,13 @@ class RunInfo:
     ssh_pid: Optional[int] = None
 
 
+def openssh_version(ssh_v: str) -> Optional[tuple]:
+    """(major, minor) from `ssh -V`, None if it is not OpenSSH."""
+    # Win32-OpenSSH prints "OpenSSH_for_Windows_8.1p1, LibreSSL ...".
+    m = re.search(r"OpenSSH_(?:for_Windows_)?(\d+)\.(\d+)", ssh_v)
+    return (int(m[1]), int(m[2])) if m else None
+
+
 class Log:
     """The log lines that ssh itself wrote.
 
@@ -124,6 +135,10 @@ class Log:
     argv[0] (since 10.0), a random name the runner chose, and ssh's process id
     (since 8.7); both must be right. Only lines with that tag count, each only from the
     source file that logs it (SOURCES).
+
+    What a tag must have depends on the client (`ssh -V`), not on the log: a
+    client before 8.7 writes no such tags, so any in its log are not ssh's.
+    From 10.0 on, and for a client of unknown version, the name is required.
 
     Lines before the first tag are not evidence: LogVerbose takes effect after
     the configuration is read (ssh.c:1378), and `Match exec` commands write to
@@ -134,11 +149,14 @@ class Log:
     None: no tags, or only the process id to go by and tags with another one
     (a server that tries ids; one of them may be right)."""
 
-    def __init__(self, text: str, run: Optional[RunInfo] = None):
+    def __init__(self, text: str, ssh_v: str, run: Optional[RunInfo] = None):
         # Not splitlines(): that also splits at characters a login banner may
         # contain (U+2028, form feed) and would shift the line numbers.
         raw = [l.rstrip("\r") for l in text.split("\n")]
+        version = openssh_version(ssh_v)
         tags = [_TAG.match(l) for l in raw]
+        if version is not None and version < LOG_TAG_SINCE:
+            tags = [None] * len(raw)
         self.all_messages = [(m["level"] or "") + l[m.end():] if m else l
                              for l, m in zip(raw, tags)]
         name, pid = (run.ssh_name, run.ssh_pid) if run else (None, None)
@@ -146,11 +164,14 @@ class Log:
         early = [m for m in tags[:len(_until_contact([(0, l, None) for l in raw]))] if m]
         if pid is None and early:
             pid = int(early[0]["pid"])  # a recorded log
-        # Tags with a name (10.0 and later): then the name must be right too.
-        named = name is not None and (any(m["bin"] for m in early)
-                                      or any(m and m["bin"] == name for m in tags))
-        own = [m is not None and int(m["pid"]) == pid and (not named or m["bin"] == name)
-               for m in tags]
+        # 8.7 to 9.9: no name, unless the log shows one after all.
+        named = version is None or version >= LOG_NAME_SINCE or (
+            name is not None and (any(m["bin"] for m in early)
+                                  or any(m and m["bin"] == name for m in tags)))
+        if name is None and version is not None and early:
+            name = early[0]["bin"]  # a recorded log
+        own = [m is not None and int(m["pid"]) == pid
+               and (not named or (name is not None and m["bin"] == name)) for m in tags]
         foreign = any(m and not o for m, o in zip(tags, own))
         lines = [(i, msg, m["file"] if m else None)
                  for i, (msg, m) in enumerate(zip(self.all_messages, tags), 1)]
@@ -260,12 +281,12 @@ def parse_ssh_g(text: str) -> dict:
     return config
 
 
-def found_without_port(log: str, run: Optional[RunInfo] = None) -> bool:
+def found_without_port(log: str, ssh_v: str, run: Optional[RunInfo] = None) -> bool:
     """ssh found the host key under the name without the port: its second
     lookup on a port other than 22 when nothing is recorded with the port
     (sshconnect.c:1181-1192). `checking without port identifier` alone only
     means the lookup ran. Not if the line may come from a proxy's ssh."""
-    lg = Log(log, run)
+    lg = Log(log, ssh_v, run)
     return lg.first("kh_without_port") is not None and _open_reason(lg) is None
 
 
@@ -296,7 +317,7 @@ def _ev(hit):
 
 def build_report(run: RunInfo, ssh_v: str, ssh_g: str, log: str, known_hosts: str) -> dict:
     g = parse_ssh_g(ssh_g)
-    lg = Log(log, run)
+    lg = Log(log, ssh_v, run)
     evidence = {}
     missing = []
 

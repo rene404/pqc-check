@@ -4,7 +4,7 @@
 connection *actually negotiates* with your real OpenSSH client and its
 effective configuration – and records the log lines that prove it.
 
-Status: v0.1.2, SSH only. Scope and decisions: [PLAN.md](PLAN.md).
+Status: v0.1.3, SSH only. Scope and decisions: [PLAN.md](PLAN.md).
 
 ## Why
 
@@ -131,7 +131,7 @@ of a post-quantum and a classical scheme, as used by OpenSSH.
 
 New values can break code that expects only the values it knows: treat an
 unknown value as unknown, not as an error. Reports without `schema_version`
-come from 0.1.0/0.1.1 (legacy). The [CHANGELOG](CHANGELOG.md) marks changes
+come from 0.1.0/0.1.1 (legacy). `1.0.1` (0.1.3) is a parser fix. The [CHANGELOG](CHANGELOG.md) marks changes
 to the format with **Changed values**.
 
 ## What it does to your system
@@ -200,7 +200,11 @@ to the format with **Changed values**.
   what happened up to the connection (address, `connect_failed`); banner, key
   exchange, host key, trust and events are `null`/empty and
   `termination.reason` is `unknown` (or `timeout`), each listed under
-  `missing_evidence`.
+  `missing_evidence`. Lines that look marked are ignored: they are not ssh's.
+- **A client whose version pqc-check does not recognise** must have the random
+  name in its marks, like OpenSSH 10.0 and later; else the connection values
+  are `null`, and if the log has other marks, the address and
+  `connect_failed` are missing too.
 - **Builds differ.** A build without GSSAPI prints
   `Unsupported option "gssapiauthentication"`; this is expected and harmless.
 - **A proxy `ssh -G` does not show.** `Match exec` can decide differently

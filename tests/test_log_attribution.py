@@ -7,17 +7,20 @@ from pqc_check.parser import RunInfo, build_report, found_without_port
 from tests.logtags import PID, tag
 
 G = "hostname host\nport 22\n"
+V = "OpenSSH_10.6p2"
+PID_ONLY = "OpenSSH_9.9p2"  # 8.7 to 9.9: the process id, no name
 
 
-def report(lines, g=G, mode="profile", known_hosts="", timed_out=False, **ids):
+def report(lines, g=G, mode="profile", known_hosts="", timed_out=False, ssh_v="OpenSSH_10.6p2", **ids):
     run = RunInfo(target="host", profile="default", mode=mode, exit_code=255, timed_out=timed_out,
                   **ids)
-    return build_report(run, "OpenSSH_10.6p2", g, "\n".join(lines) + "\n", known_hosts)
+    return build_report(run, ssh_v, g, "\n".join(lines) + "\n", known_hosts)
 
 
 def values(r):
-    """The report without the line numbers, which move with inserted text."""
-    return {**r, "evidence": {f: [e["text"] for e in v] for f, v in r["evidence"].items()}}
+    """The report without the line numbers, which move with inserted text,
+    and without the client version."""
+    return {**r, "client": {**r["client"], "version": None}, "evidence": {f: [e["text"] for e in v] for f, v in r["evidence"].items()}}
 
 
 START = ["debug1: OpenSSH_10.6p2, OpenSSL 3.5.9 29 Sep 2026",
@@ -182,12 +185,12 @@ class ServerTextTest(unittest.TestCase):
     def test_tag_without_bin(self):
         # 8.7 to 9.9: no `bin=`.
         old = [l.replace("bin=ssh, ", "") for l in sum(ACCEPT_NEW, [])]
-        self.assertEqual(values(report(old)), values(report(sum(ACCEPT_NEW, []))))
+        self.assertEqual(values(report(old, ssh_v=PID_ONLY)), values(report(sum(ACCEPT_NEW, []))))
 
     def test_found_without_port(self):
         line = FORGED["kh_without_port"]
-        self.assertTrue(found_without_port("\n".join([*START, tag(line)])))
-        self.assertFalse(found_without_port("\n".join([*START, tag("debug1: Remote: x"), line])))
+        self.assertTrue(found_without_port("\n".join([*START, tag(line)]), V))
+        self.assertFalse(found_without_port("\n".join([*START, tag("debug1: Remote: x"), line]), V))
 
 
 FIELDS = ["server.banner", "kex.algorithm", "kex.completed", "host_key.algorithm",
@@ -291,8 +294,8 @@ class OwnLinesTest(unittest.TestCase):
     def test_process_id_from_the_runner(self):
         # Before 10.0 the tag has no name.
         log = [x.replace("bin=ssh, ", "") for x in sum(ACCEPT_NEW, [])]
-        self.assertEqual(values(report(log, ssh_name=ID, ssh_pid=PID)), self.WANT)
-        self.assertIsNone(report(log, ssh_name=ID, ssh_pid=PID + 1)["kex"]["completed"])
+        self.assertEqual(values(report(log, ssh_v=PID_ONLY, ssh_name=ID, ssh_pid=PID)), self.WANT)
+        self.assertIsNone(report(log, ssh_v=PID_ONLY, ssh_name=ID, ssh_pid=PID + 1)["kex"]["completed"])
 
     def test_output_of_match_exec(self):
         # Runs before LogVerbose takes effect, with ssh's stderr
@@ -301,8 +304,10 @@ class OwnLinesTest(unittest.TestCase):
         gw = [FORGED["connecting"], FORGED["established"], FORGED["banner"], *HANDSHAKE,
               FORGED["host_key_changed"], FORGED["connect_failed"], FORGED["auth_denied"]]
         for name in (ID, None):
-            log = with_id(sum(ACCEPT_NEW, [])) if name else sum(ACCEPT_NEW, [])
-            self.assertEqual(values(report([execs, *gw, *log], ssh_name=name, ssh_pid=PID)), self.WANT)
+            log = with_id(sum(ACCEPT_NEW, [])) if name else [
+                l.replace("bin=ssh, ", "") for l in sum(ACCEPT_NEW, [])]
+            self.assertEqual(values(report([execs, *gw, *log], ssh_v=V if name else PID_ONLY,
+                                           ssh_name=name, ssh_pid=PID)), self.WANT)
         # Without tags nothing tells the two apart.
         r = report([execs, FORGED["connecting"], FORGED["connect_failed"]])
         self.assertEqual(r["termination"]["reason"], "unknown")
@@ -359,7 +364,8 @@ class NotAttributableTest(unittest.TestCase):
         for guesses in ([PID + 1], [PID - 1, PID, PID + 1]):
             with self.subTest(guesses=guesses):
                 forged = [tag(l, pid) for pid in guesses for l in HANDSHAKE]
-                r = report([*START, *BANNER, tag("debug1: Remote: x"), *forged, *DENIED])
+                log = [*START, *BANNER, tag("debug1: Remote: x"), *forged, *DENIED]
+                r = report([l.replace("bin=ssh, ", "") for l in log], ssh_v=PID_ONLY)
                 self.assertOpen(r, "process id")
 
     def test_client_without_tags(self):
@@ -370,7 +376,31 @@ class NotAttributableTest(unittest.TestCase):
         self.assertOpen(report(plain), "8.7")
         # The server cannot introduce tags either.
         self.assertOpen(report(plain[:2] + [tag(l) for l in HANDSHAKE]), "8.7")
-        self.assertFalse(found_without_port("\n".join(plain + [FORGED["kh_without_port"]])))
+        self.assertFalse(found_without_port("\n".join(plain + [FORGED["kh_without_port"]]), "OpenSSH_8.6p1"))
+
+    def test_marks_the_client_does_not_write(self):
+        """Marked lines with the right process id, as a server would send
+        them: they are ssh's own only if this client marks its lines so."""
+        plain = ["debug1: Connecting to host [192.0.2.10] port 22.",
+                 "debug1: Connection established.", "debug1: Remote: x"]
+        lines = [*HANDSHAKE, FORGED["kh_without_port"], FORGED["auth_denied"]]
+        ids = {"ssh_name": "0123456789abcdef/ssh", "ssh_pid": PID}
+        for ssh_v in ("OpenSSH_7.4p1", "OpenSSH_8.0p1", "OpenSSH_8.6p1",  # no process id
+                      "OpenSSH_10.0p2", V, "Dropbear v2024.86", "", "something else"):  # name required
+            for bin in ("", "bin=ssh, "):
+                with self.subTest(ssh_v=ssh_v, bin=bin):
+                    log = plain + [tag(l, bin=bin) for l in lines]
+                    self.assertOpen(report(log, ssh_v=ssh_v, known_hosts="host ssh-ed25519 AAAA\n", **ids), "")
+                    self.assertFalse(found_without_port("\n".join(log), ssh_v,
+                                     RunInfo("host", "default", "profile", 255, False, **ids)))
+
+    def test_unknown_client_with_the_name(self):
+        # Only the ssh pqc-check started can know the random name.
+        name = "0123456789abcdef/ssh"
+        log = [l.replace("bin=ssh, ", f"bin={name}, ") for l in sum(ACCEPT_NEW, [])]
+        r = report(log, ssh_v="something else", ssh_name=name, ssh_pid=PID)
+        self.assertEqual(r["kex"]["algorithm"], "curve25519-sha256")
+        self.assertIsNone(report(sum(ACCEPT_NEW, []), ssh_v="something else")["kex"]["completed"])
 
     def test_client_without_tags_timeout(self):
         r = report([FORGED["connecting"], FORGED["established"], *HANDSHAKE], timed_out=True)

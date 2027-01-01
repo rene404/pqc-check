@@ -31,7 +31,8 @@ FAKE_SSH = textwrap.dedent(f"""\
         f.write(repr(args) + "\\n")
     if args == ["-V"]:
         time.sleep(float(os.environ.get("FAKE_V_SLEEP", "0")))
-        sys.stderr.write((fx / "ssh-V.txt").read_text()); sys.exit(0)
+        # A script does not get argv[0] and so cannot tag like 10.0 and later.
+        sys.stderr.write(os.environ.get("FAKE_V", "OpenSSH_9.9p2")); sys.exit(0)
     if args[0] == "-G":
         time.sleep(float(os.environ.get("FAKE_G_SLEEP", "0")))
         kh = next((a.split("=", 1)[1] for a in args if a.startswith("UserKnownHostsFile=")),
@@ -47,7 +48,7 @@ FAKE_SSH = textwrap.dedent(f"""\
         log = (fx / "ssh-vv.log").read_text().replace("<tmp-known-hosts>", kh)
         # ssh logs its own process id (a wrapper that does not exec: another one).
         pid = os.environ.get("FAKE_PID", os.getpid())
-        # A script does not get argv[0], so tag like 8.7 to 9.9: without it.
+        # Tag like 8.7 to 9.9: without `bin=`.
         sys.stderr.write(re.sub(r"(bin=ssh, )?pid=[0-9]+", f"pid={{pid}}", log))
         sys.stderr.flush()
         time.sleep(float(os.environ.get("FAKE_SLEEP", "0")))
@@ -73,7 +74,7 @@ class CliTest(unittest.TestCase):
     def tearDown(self):
         for k in self.env:
             os.environ.pop(k, None)
-        for k in ("FAKE_SLEEP", "FAKE_EXTRA_G", "FAKE_G_SLEEP", "FAKE_V_SLEEP", "FAKE_BACKGROUND", "FAKE_PID"):
+        for k in ("FAKE_SLEEP", "FAKE_EXTRA_G", "FAKE_G_SLEEP", "FAKE_V_SLEEP", "FAKE_BACKGROUND", "FAKE_PID", "FAKE_V"):
             os.environ.pop(k, None)
         self.tmp.cleanup()
 
@@ -100,7 +101,7 @@ class CliTest(unittest.TestCase):
         rc, r = self.run_cli()
         self.assertEqual(rc, 0)
         self.assertEqual(next(iter(r)), "schema_version")
-        self.assertEqual(r["schema_version"], "1.0.0")
+        self.assertEqual(r["schema_version"], "1.0.1")
 
     def test_user_known_hosts_never_written(self):
         before = self.user_kh.read_bytes()
@@ -153,6 +154,17 @@ class CliTest(unittest.TestCase):
         rc, r = self.run_cli()
         self.assertEqual(r["kex"], {"algorithm": None, "pq_class": None, "completed": None})
         self.assertIsNone(r["host_key"]["trust"])
+
+    def test_marks_the_client_does_not_write(self):
+        """The right process id is no evidence for a client that does not
+        mark its lines that way."""
+        for ssh_v in ("OpenSSH_8.6p1", "OpenSSH_10.6p2", "something else"):
+            with self.subTest(ssh_v):
+                os.environ["FAKE_V"] = ssh_v
+                rc, r = self.run_cli()
+                self.assertEqual(rc, 0)
+                self.assertEqual(r["kex"], {"algorithm": None, "pq_class": None, "completed": None})
+                self.assertIsNone(r["host_key"]["trust"])
 
     def test_random_name(self):
         """argv[0] for `ssh -vv`: new for each run, not in report or raw data."""
@@ -370,7 +382,7 @@ class CliTest(unittest.TestCase):
         old.mkdir()
         for f in FIXTURE.iterdir():
             (old / f.name).write_text(f.read_text())
-        (old / "ssh-V.txt").write_text("OpenSSH_8.4p1, without OpenSSL\n")
+        os.environ["FAKE_V"] = "OpenSSH_8.4p1, without OpenSSL\n"
         os.environ["FAKE_FIXTURE"] = str(old)
         self.run_cli("--mode", "observe")
         for c in self.calls():

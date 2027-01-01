@@ -207,7 +207,7 @@ class ProxyFromLogTest(unittest.TestCase):
                                 *connection("jump")])) + "\n"
         r = build_report(RUN, "OpenSSH_10.6p2", g, log, "host ssh-ed25519 AAAA\n")
         self.assertEqual(r["client"]["known_hosts_state"], {"entry_present": False, "types": []})
-        self.assertFalse(found_without_port(log))
+        self.assertFalse(found_without_port(log, "OpenSSH_10.6p2"))
 
     def test_proxy_command_one_connection_is_read(self):
         # As lab scenario 21; a `Connecting to` line can only be the proxy's.
